@@ -38,7 +38,7 @@ export default async function TradesPage({ searchParams }: PageProps<"/invest/tr
       />
 
       {usedFunds.length > 1 && (
-        <nav aria-label="Filter by fund" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <nav aria-label="Filter by fund" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Link
             href="/invest/trades"
             aria-current={!fundId ? "page" : undefined}

@@ -40,7 +40,7 @@ export default async function WorkoutLogPage({ searchParams }: PageProps<"/worko
       <PageHeader title="Log" back={{ href: "/workouts", label: "Workouts" }} />
 
       {used.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Link
             href={href({})}
             className={`btn inline-flex min-h-11 shrink-0 px-4 text-sm ${!activityId ? "bg-primary text-primary-foreground" : "btn-outline"}`}

@@ -116,7 +116,7 @@ export default async function RemindersInsightsPage({ searchParams }: PageProps<
       />
 
       <Section title="Calendar" hint={`${times(inCalendar)} in the last ${CALENDAR_WEEKS} weeks · ~${(inCalendar / CALENDAR_WEEKS).toFixed(1)} a week`}>
-        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <ItemChip href="/reminders/insights" active={!selected} label="All" />
           {routines.map((r) => (
             <ItemChip key={r.id} href={`/reminders/insights?item=${encodeURIComponent(r.id)}`} active={selected?.id === r.id} label={r.name} />

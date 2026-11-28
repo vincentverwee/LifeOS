@@ -32,7 +32,7 @@ export function PeopleList({ people, groups, todayKey }: { people: PersonSummary
         />
       )}
       {groups.length > 0 && (
-        <div role="group" aria-label="Groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div role="group" aria-label="Groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[null, ...groups].map((g) => {
             const on = group === g;
             return (

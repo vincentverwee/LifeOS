@@ -29,7 +29,7 @@ export function ItemGrid({ items, categories }: { items: Item[]; categories: Cat
   return (
     <div className="flex flex-col gap-4">
       {groups.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" onClick={() => setFilter("all")} className={`${CHIP} ${filter === "all" ? "btn-primary" : "btn-outline"}`}>
             All
           </button>
