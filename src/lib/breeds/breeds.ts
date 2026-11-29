@@ -574,10 +574,14 @@ export function orderBreeds(breeds: Breed[], lastSeen: Map<string, string>): Bre
   });
 }
 
-/** The same breed all day, a different one each day (cycles through the list). */
+/** Days step this far through the list; it must share no factor with BREEDS.length so every breed comes up (checked in the test). */
+const BREED_OF_DAY_STEP = 37;
+
+/** The same breed all day, a different one each day; the list is grouped by country, so it jumps around instead of walking it. */
 export function breedOfDay(todayKey: string): Breed {
   const day = Math.floor(Date.parse(`${todayKey}T00:00:00Z`) / 86_400_000);
-  return BREEDS[((day % BREEDS.length) + BREEDS.length) % BREEDS.length];
+  const i = (day * BREED_OF_DAY_STEP) % BREEDS.length;
+  return BREEDS[(i + BREEDS.length) % BREEDS.length];
 }
 
 export const MAX_PLACE_LENGTH = 80;

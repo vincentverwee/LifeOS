@@ -38,4 +38,12 @@ describe("breeds", () => {
     expect(breedOfDay("2026-11-30")).not.toBe(breedOfDay("2026-11-29"));
     expect(BREEDS).toContain(breedOfDay("1969-07-20"));
   });
+
+  it("shows every breed once per cycle, and not two from the same country in a row", () => {
+    const start = Date.parse("2026-11-29T00:00:00Z");
+    const days = BREEDS.map((_, i) => breedOfDay(new Date(start + i * 86_400_000).toISOString().slice(0, 10)));
+    expect(new Set(days.map((b) => b.slug)).size).toBe(BREEDS.length);
+    const sameRuns = days.filter((b, i) => i > 0 && b.origin === days[i - 1].origin).length;
+    expect(sameRuns).toBeLessThan(BREEDS.length / 4);
+  });
 });

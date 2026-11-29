@@ -578,29 +578,44 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
   );
 }
 
-/** How many breeds you've spotted (the headline, like the other tiles), your last sighting, and today's breed. */
+/** How many breeds you've spotted (the headline, like the other tiles), your last sighting, today's breed and a progress bar. */
 async function BreedsTileBody({ todayKey }: { todayKey: string }) {
   const { spotted, ownPhotos, latest } = await getBreedsGlance();
   const breed = breedOfDay(todayKey);
   const own = ownPhotos.get(breed.slug);
   const lastName = latest && BREEDS_BY_SLUG.get(latest.breed)?.name;
+  const left = BREEDS.length - spotted.size;
   return (
     <>
       <p className="text-[clamp(22px,18cqw,34px)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums text-foreground">
         {spotted.size} <span className="text-[15px] font-medium tracking-normal text-ink-muted">of {BREEDS.length} spotted</span>
       </p>
-      <p className="truncate text-sm text-ink-muted">
-        {latest && lastName ? `Last spotted · ${lastName} · ${describeSince(latest.seenOn, todayKey).toLowerCase()}` : "Spot your first one"}
-      </p>
+      {left === 0 ? (
+        <p className="text-sm text-positive-text">All spotted</p>
+      ) : (
+        <p className="text-sm text-ink-muted">{spotted.size === 0 ? "Spot your first one" : `${left} to go`}</p>
+      )}
+      {latest && lastName && (
+        <p className="mt-3 truncate border-t border-border pt-2.5 text-[13px] text-foreground">
+          <span className="text-ink-muted">Last spotted · </span>
+          {lastName}
+          <span className="text-ink-muted"> · {describeSince(latest.seenOn, todayKey).toLowerCase()}</span>
+        </p>
+      )}
       <p className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[13px] text-foreground">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a tiny local photo */}
-        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
+        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-7 w-7 shrink-0 rounded-full object-cover" />
         <span className="truncate">
           <span className="text-ink-muted">Breed of the day · </span>
           {breed.name}
           {spotted.has(breed.slug) && <span className="text-ink-muted"> · spotted</span>}
         </span>
       </p>
+      <div className="mt-auto pt-4" aria-hidden="true">
+        <div className="h-1.5 rounded-full bg-surface-muted">
+          <div className="h-full rounded-full bg-tag-green" style={{ width: `${(spotted.size / BREEDS.length) * 100}%` }} />
+        </div>
+      </div>
     </>
   );
 }
