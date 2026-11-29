@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { isPushKind, parsePushTimes, type PushKind } from "@/lib/push/kinds";
 import { DeviceSettings } from "@/components/settings/DeviceSettings";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
+import { HomeTilesSettings } from "@/components/settings/HomeTilesSettings";
+import { sectionsInOrder } from "@/components/home/TileBodies";
+import { HOME_TILES_COOKIE } from "@/lib/homeTiles";
+import { cookies } from "next/headers";
 
 export default async function SettingsPage() {
   await connection();
@@ -27,10 +31,13 @@ export default async function SettingsPage() {
     lastSent: lastSent.get(id) ?? {},
   }));
 
+  const tiles = sectionsInOrder((await cookies()).get(HOME_TILES_COOKIE)?.value).map(({ kind, name, on }) => ({ kind, name, on }));
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Settings" />
       <AppearanceSettings />
+      <HomeTilesSettings initial={tiles} />
       <DeviceSettings devices={devices} publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
       <section className="flex flex-col gap-3">
         <h2 className="section-title">Backup</h2>

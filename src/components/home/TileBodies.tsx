@@ -34,6 +34,7 @@ import { wordOfDay } from "@/lib/breeds/words";
 import { BookOpen } from "lucide-react";
 import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
 import { seasonOf } from "@/lib/breeds/calendar";
+import { parseHomeTiles } from "@/lib/homeTiles";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -735,9 +736,17 @@ export const HOME_SECTIONS: HomeSection[] = [
       ]),
 ];
 
-/** The quick column's entries: each section's mascot by name (Penny, Hops…), opening its page. */
-export function railSections() {
-  return HOME_SECTIONS.map((s) => ({
+/** Every section in this device's order (the `home-tiles` cookie), each with whether its tile shows. */
+export function sectionsInOrder(cookie: string | undefined) {
+  return parseHomeTiles(
+    cookie,
+    HOME_SECTIONS.map((s) => s.kind),
+  ).map(({ kind, on }) => ({ ...HOME_SECTIONS.find((s) => s.kind === kind)!, on }));
+}
+
+/** The quick column's entries: each section's mascot by name (Penny, Hops…), opening its page. Hidden tiles stay here. */
+export function railSections(cookie: string | undefined) {
+  return sectionsInOrder(cookie).map((s) => ({
     kind: s.kind,
     name: mascotName(s.kind, THEME),
     section: s.name,

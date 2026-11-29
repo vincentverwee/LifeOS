@@ -10,6 +10,7 @@ import { OutboxSync } from "@/components/OutboxSync";
 import { LocationSync } from "@/components/LocationSync";
 import { cookies } from "next/headers";
 import { COLOR_MODE_COOKIE, parseColorMode } from "@/lib/colorMode";
+import { HOME_TILES_COOKIE } from "@/lib/homeTiles";
 import { THEME, THEME_COLORS, THEME_ICONS } from "@/lib/theme";
 import "./globals.css";
 
@@ -51,7 +52,8 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const mode = parseColorMode((await cookies()).get(COLOR_MODE_COOKIE)?.value);
+  const jar = await cookies();
+  const mode = parseColorMode(jar.get(COLOR_MODE_COOKIE)?.value);
   return (
     <html
       lang="en"
@@ -62,7 +64,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col lg:pr-20">
         <Navigation />
         {/* Swipe left on any page for the column of section mascots (Home renders its own, with moods and dots). */}
-        <QuickRail global sections={railSections()} />
+        <QuickRail global sections={railSections(jar.get(HOME_TILES_COOKIE)?.value)} />
         <TimeZoneSync />
         <StandaloneStart />
         <ServiceWorkerRegister />

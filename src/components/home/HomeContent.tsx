@@ -5,7 +5,7 @@ import { getFactOfTheDay } from "@/lib/funFacts";
 import { Mascot } from "@/components/icons/Mascot";
 import { TopRow } from "@/components/Navigation";
 import { HomeWeather } from "@/components/home/HomeWeather";
-import { FeatureTile, greeting, HOME_SECTIONS, hourIn, TileSkeleton } from "@/components/home/TileBodies";
+import { FeatureTile, greeting, hourIn, TileSkeleton, type HomeSection } from "@/components/home/TileBodies";
 import { fraunces } from "@/components/home/fonts";
 import { heroPhoto, sectionPhoto, slotOf, type DaySlot } from "@/lib/homePhotos";
 import { logout } from "@/lib/actions/auth";
@@ -20,7 +20,20 @@ const FALLBACK_SKY = "linear-gradient(to bottom, #1d2a22, #3b5a44 60%, #6f8f6a)"
  * the Sunday review card and a few links. `framed` = inside /preview's phone frame,
  * where the app header stays and the hero only bleeds to the frame's edges.
  */
-export function HomeContent({ tz, todayKey, framed = false, slot }: { tz: string; todayKey: string; framed?: boolean; slot?: DaySlot }) {
+export function HomeContent({
+  tz,
+  todayKey,
+  sections,
+  framed = false,
+  slot,
+}: {
+  tz: string;
+  todayKey: string;
+  /** The tiles to show, in order (/settings → Home tiles). */
+  sections: HomeSection[];
+  framed?: boolean;
+  slot?: DaySlot;
+}) {
   const hour = hourIn(tz);
   const fact = getFactOfTheDay(todayKey, hour >= 12);
   // `slot` lets /preview show another time of day's photo.
@@ -32,7 +45,7 @@ export function HomeContent({ tz, todayKey, framed = false, slot }: { tz: string
     timeZone: "UTC",
   }).format(new Date(`${todayKey}T00:00:00Z`));
 
-  const tile = (s: (typeof HOME_SECTIONS)[number], i: number) => (
+  const tile = (s: HomeSection, i: number) => (
     <li key={s.kind}>
       <FeatureTile href={s.href} name={s.name} kind={s.kind} todayKey={todayKey} hour={hour} index={i} wide photo={sectionPhoto(s.kind)}>
         <Suspense fallback={<TileSkeleton />}>{s.render(todayKey)}</Suspense>
@@ -83,7 +96,7 @@ export function HomeContent({ tz, todayKey, framed = false, slot }: { tz: string
       {/* One tile per row on phones; two columns once there's room (a container query, so /preview's frame lays out like a phone). */}
       <div className="@container relative -mt-14">
         <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
-          {tile(HOME_SECTIONS[0], 0)}
+          {sections[0] && tile(sections[0], 0)}
 
           {/* The weekly review: a card on Sundays only (the link under the tiles is always there). */}
           {weekdayOf(todayKey) === 0 && (
@@ -103,7 +116,7 @@ export function HomeContent({ tz, todayKey, framed = false, slot }: { tz: string
             </li>
           )}
 
-          {HOME_SECTIONS.slice(1).map((s, i) => tile(s, i + 1))}
+          {sections.slice(1).map((s, i) => tile(s, i + 1))}
         </ul>
       </div>
 
