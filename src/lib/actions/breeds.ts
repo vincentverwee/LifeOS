@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { parseDateKey } from "@/lib/format";
 import { getTodayKey } from "@/lib/today";
 import { readPhoto } from "@/lib/images/upload";
+import { knownError } from "@/lib/prismaErrors";
 import { BREEDS_BY_SLUG, MAX_NOTE_LENGTH, MAX_PLACE_LENGTH } from "@/lib/breeds/breeds";
 
 export type SightingFormState = { ok: true; at: number } | { ok: false; error: string } | null;
@@ -48,20 +49,21 @@ export async function addSighting(_prev: SightingFormState, formData: FormData):
 export async function updateSighting(_prev: SightingFormState, formData: FormData): Promise<SightingFormState> {
   await requireAuth();
   const id = String(formData.get("id") ?? "");
-  if (!(await prisma.breedSighting.findUnique({ where: { id }, select: { id: true } }))) {
-    return { ok: false, error: "That sighting no longer exists." };
-  }
   const fields = await readFields(formData);
   if ("error" in fields) return { ok: false, error: fields.error! };
   const { photo, ...data } = fields;
   const dropPhoto = Boolean(photo) || formData.get("removePhoto") === "1";
 
   // A new photo is a new row (new id), so its URL can be cached forever; the old one goes.
-  await prisma.$transaction([
-    prisma.breedSighting.update({ where: { id }, data }),
-    ...(dropPhoto ? [prisma.sightingPhoto.deleteMany({ where: { sightingId: id } })] : []),
-    ...(photo ? [prisma.sightingPhoto.create({ data: { sightingId: id, ...photo } })] : []),
-  ]);
+  try {
+    await prisma.$transaction([
+      prisma.breedSighting.update({ where: { id }, data }),
+      ...(dropPhoto ? [prisma.sightingPhoto.deleteMany({ where: { sightingId: id } })] : []),
+      ...(photo ? [prisma.sightingPhoto.create({ data: { sightingId: id, ...photo } })] : []),
+    ]);
+  } catch (e) {
+    return knownError(e, { P2025: "That sighting no longer exists." });
+  }
   revalidate();
   return { ok: true, at: Date.now() };
 }

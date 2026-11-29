@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { breedPhoto } from "@/lib/breeds/breeds";
-import { leaders, matches, nextQuestion, QUESTIONS, type Answers, type Trait } from "@/lib/breeds/identify";
+import { leaders, nextQuestion, QUESTIONS, type Answers, type Trait } from "@/lib/breeds/identify";
 
 /** Breeds shown under the question. */
 const SHOWN = 6;
@@ -17,7 +17,7 @@ export function Identifier() {
   const question = nextQuestion(answers);
   const top = leaders(answers);
   const exact = top[0]?.misses === 0;
-  const shown = (top.length > 0 ? top : matches(answers)).slice(0, SHOWN);
+  const shown = top.slice(0, SHOWN);
   const answered = Object.entries(answers) as [Trait, string | null][];
 
   const answer = (trait: Trait, value: string | null) => setAnswers((a) => ({ ...a, [trait]: value }));

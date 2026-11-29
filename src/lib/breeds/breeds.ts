@@ -36,6 +36,7 @@ export const USE_LABELS: Record<BreedUse, string> = {
   wild: "Wild & feral",
 };
 
+// A slug is stored on every sighting: never rename one, or its sightings drop out of the guide.
 export const BREEDS: Breed[] = [
   {
     slug: "texel", name: "Texel", origin: "Netherlands", use: "meat",
