@@ -8,6 +8,7 @@ import { getTodayKey } from "@/lib/today";
 import { readPhoto } from "@/lib/images/upload";
 import { knownError } from "@/lib/prismaErrors";
 import { BREEDS_BY_SLUG, MAX_NOTE_LENGTH, MAX_PLACE_LENGTH } from "@/lib/breeds/breeds";
+import { afterAnswer } from "@/lib/breeds/quiz";
 
 export type SightingFormState = { ok: true; at: number } | { ok: false; error: string } | null;
 
@@ -72,5 +73,38 @@ export async function deleteSighting(id: string): Promise<void> {
   await requireAuth();
   // deleteMany: a second tap or another device that already deleted it is a no-op. Its photo goes by cascade.
   await prisma.breedSighting.deleteMany({ where: { id: String(id) } });
+  revalidate();
+}
+
+/** One quiz answer: moves that breed's card a box up (right) or back to box 0 (wrong); see src/lib/breeds/quiz.ts. */
+export async function answerQuiz(breed: string, right: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAuth();
+  breed = String(breed);
+  if (!BREEDS_BY_SLUG.has(breed)) return { ok: false, error: "That breed doesn't exist." };
+  const todayKey = await getTodayKey();
+  const card = await prisma.breedQuizCard.findUnique({ where: { breed }, select: { box: true } });
+  const next = afterAnswer(card?.box ?? 0, Boolean(right), todayKey);
+  const dueOn = new Date(`${next.dueOn}T00:00:00Z`);
+  const tally = right ? { right: { increment: 1 } } : { wrong: { increment: 1 } };
+  await prisma.breedQuizCard.upsert({
+    where: { breed },
+    create: { breed, box: next.box, dueOn, firstOn: new Date(`${todayKey}T00:00:00Z`), right: right ? 1 : 0, wrong: right ? 0 : 1 },
+    update: { box: next.box, dueOn, ...tally },
+  });
+  revalidate();
+  return { ok: true };
+}
+
+/** Ticks (or unticks) this month's sheep-calendar sight; only the current month can be ticked. */
+export async function setSeasonSeen(seen: boolean): Promise<void> {
+  await requireAuth();
+  const todayKey = await getTodayKey();
+  const month = todayKey.slice(0, 7);
+  if (seen) {
+    const seenOn = new Date(`${todayKey}T00:00:00Z`);
+    await prisma.sheepSeasonSight.upsert({ where: { month }, create: { month, seenOn }, update: {} });
+  } else {
+    await prisma.sheepSeasonSight.deleteMany({ where: { month } });
+  }
   revalidate();
 }

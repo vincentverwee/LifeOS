@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { comingUp, seasonOf, SHEEP_YEAR } from "./calendar";
+import { SHEEP_WORDS, wordOfDay } from "./words";
+
+describe("sheep words", () => {
+  it("has unique words with short meanings", () => {
+    expect(new Set(SHEEP_WORDS.map((w) => w.word)).size).toBe(SHEEP_WORDS.length);
+    for (const w of SHEEP_WORDS) expect(w.means.length, w.word).toBeLessThanOrEqual(60);
+  });
+
+  it("shows every word once per cycle", () => {
+    const start = Date.parse("2026-11-29T00:00:00Z");
+    const words = SHEEP_WORDS.map((_, i) => wordOfDay(new Date(start + i * 86_400_000).toISOString().slice(0, 10)).word);
+    expect(new Set(words).size).toBe(SHEEP_WORDS.length);
+  });
+});
 
 describe("sheep calendar", () => {
   it("has twelve filled months, January first, with short tile lines", () => {

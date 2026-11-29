@@ -812,6 +812,25 @@ model SightingPhoto {
   createdAt  DateTime      @default(now())
 }
 
+/// The breed quiz: one row per breed you've been asked (no row = not asked yet). Leitner boxes:
+/// right moves it up a box (asked again later), wrong drops it to box 0 (asked again today).
+/// The math is in src/lib/breeds/quiz.ts; CHECK `breed_quiz_card`.
+model BreedQuizCard {
+  breed   String   @id
+  box     Int      @default(0)
+  dueOn   DateTime @db.Date
+  firstOn DateTime @db.Date
+  right   Int      @default(0)
+  wrong   Int      @default(0)
+}
+
+/// A month's "look out for" sight from the sheep calendar, seen in real life. `month` = "YYYY-MM";
+/// CHECK `sheep_season_sight`.
+model SheepSeasonSight {
+  month  String   @id
+  seenOn DateTime @db.Date
+}
+
 /// The weekly review's "win of the week": one line per week, keyed by that week's Monday.
 model WeekReview {
   weekStart DateTime @id @db.Date

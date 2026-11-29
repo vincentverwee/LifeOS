@@ -29,7 +29,9 @@ import { mascotName } from "@/lib/mascots";
 import { THEME } from "@/lib/theme";
 import { getInvestGlance } from "@/lib/data/invest";
 import { TrendLine } from "@/components/invest/TrendLine";
-import { getBreedsGlance } from "@/lib/data/breeds";
+import { getBreedsGlance, getQuiz, getSeenMonths } from "@/lib/data/breeds";
+import { wordOfDay } from "@/lib/breeds/words";
+import { BookOpen } from "lucide-react";
 import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
 import { seasonOf } from "@/lib/breeds/calendar";
 
@@ -579,35 +581,60 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
   );
 }
 
-/** How many breeds you've spotted (the headline, like the other tiles), where the sheep year is, today's breed and a progress bar. */
+/**
+ * How many breeds you've spotted (the headline, like the other tiles) + today's quiz, where the sheep year is
+ * (✓ once its sight is ticked off), then Breed of the day and Word of the day taking turns by day, and a progress bar.
+ */
 async function BreedsTileBody({ todayKey }: { todayKey: string }) {
-  const { spotted, ownPhotos } = await getBreedsGlance();
+  const [{ spotted, ownPhotos }, quiz, seen] = await Promise.all([getBreedsGlance(), getQuiz(todayKey), getSeenMonths(todayKey.slice(0, 4))]);
   const breed = breedOfDay(todayKey);
   const own = ownPhotos.get(breed.slug);
   const season = seasonOf(todayKey);
+  const word = wordOfDay(todayKey);
+  const wordDay = Math.floor(Date.parse(`${todayKey}T00:00:00Z`) / 86_400_000) % 2 === 1;
   const left = BREEDS.length - spotted.size;
+  const toQuiz = quiz.queue.length > 0 && <span className="text-ink-muted"> · {quiz.queue.length} to quiz</span>;
   return (
     <>
       <p className="text-[clamp(22px,18cqw,34px)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums text-foreground">
         {spotted.size} <span className="text-[15px] font-medium tracking-normal text-ink-muted">of {BREEDS.length} spotted</span>
       </p>
       {left === 0 ? (
-        <p className="text-sm text-positive-text">All spotted</p>
+        <p className="text-sm text-positive-text">All spotted{toQuiz}</p>
       ) : (
-        <p className="text-sm text-ink-muted">{spotted.size === 0 ? "Spot your first one" : `${left} to go`}</p>
+        <p className="text-sm text-ink-muted">
+          {spotted.size === 0 ? "Spot your first one" : `${left} to go`}
+          {toQuiz}
+        </p>
       )}
       <p className="mt-3 truncate border-t border-border pt-2.5 text-[13px] text-foreground">
         <span className="text-ink-muted">Now · </span>
         {season.title}
-        <span className="text-ink-muted"> · {season.short}</span>
+        {seen.has(todayKey.slice(0, 7)) ? <span className="text-positive-text"> · seen ✓</span> : <span className="text-ink-muted"> · {season.short}</span>}
       </p>
       <p className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[13px] text-foreground">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
-        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+        {wordDay ? (
+          <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-muted text-primary">
+            <BookOpen size={15} strokeWidth={2} />
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- a small local photo
+          <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+        )}
         <span className="truncate">
-          <span className="text-ink-muted">Breed of the day · </span>
-          {breed.name}
-          {spotted.has(breed.slug) && <span className="text-ink-muted"> · spotted</span>}
+          {wordDay ? (
+            <>
+              <span className="text-ink-muted">Word of the day · </span>
+              {word.word}
+              <span className="text-ink-muted"> · {word.means}</span>
+            </>
+          ) : (
+            <>
+              <span className="text-ink-muted">Breed of the day · </span>
+              {breed.name}
+              {spotted.has(breed.slug) && <span className="text-ink-muted"> · spotted</span>}
+            </>
+          )}
         </span>
       </p>
       <div className="mt-auto pt-4" aria-hidden="true">

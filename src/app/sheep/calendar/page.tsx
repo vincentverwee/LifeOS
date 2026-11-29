@@ -1,6 +1,11 @@
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { comingUp, seasonOf } from "@/lib/breeds/calendar";
+import { Disclosure } from "@/components/Disclosure";
+import { Sheep } from "@/components/icons/Sheep";
+import { SeasonSeen } from "@/components/breeds/SeasonSeen";
+import { comingUp, seasonOf, SHEEP_YEAR } from "@/lib/breeds/calendar";
+import { SHEEP_WORDS } from "@/lib/breeds/words";
+import { getSeenMonths } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
 import { THEME } from "@/lib/theme";
 
@@ -10,10 +15,13 @@ export default async function SheepCalendarPage() {
   if (THEME === "cat") notFound(); // sheep site only
   const todayKey = await getTodayKey();
   const now = seasonOf(todayKey);
+  const year = todayKey.slice(0, 4);
+  const seen = await getSeenMonths(year);
+  const thisMonth = todayKey.slice(0, 7);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader back={{ href: "/sheep", label: "Sheep" }} title="Sheep calendar" subtitle="Where the shepherd's year is now" />
+      <PageHeader back={{ href: "/sheep", label: "Sheep" }} title="Sheep calendar" subtitle="The shepherd's year, and the words that go with it" />
 
       <section className="card flex flex-col gap-3 border-primary">
         <div>
@@ -34,6 +42,33 @@ export default async function SheepCalendarPage() {
             </div>
           ))}
         </dl>
+        <div className="border-t border-border pt-3">
+          <SeasonSeen seen={seen.has(thisMonth)} what={now.title.toLowerCase()} />
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="section-title">
+          Your sheep year · {seen.size} of 12 seen in {year}
+        </h2>
+        {/* one dot per month: filled = its sight ticked off, faded = still to come */}
+        <ol className="flex justify-between gap-1" aria-label={`Seen ${seen.size} of 12 months' sights in ${year}`}>
+          {SHEEP_YEAR.map((m, i) => {
+            const key = `${year}-${String(i + 1).padStart(2, "0")}`;
+            const done = seen.has(key);
+            return (
+              <li key={key} className={`flex flex-col items-center gap-1 text-[11px] text-ink-muted ${key > thisMonth ? "opacity-50" : ""}`}>
+                <span
+                  aria-hidden="true"
+                  className={`flex h-7 w-7 items-center justify-center rounded-full ${done ? "bg-primary text-background" : "border border-border"} ${key === thisMonth ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+                >
+                  {done && <Sheep size={16} decorative />}
+                </span>
+                {m.month[0]}
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -48,6 +83,17 @@ export default async function SheepCalendarPage() {
           ))}
         </ul>
       </section>
+
+      <Disclosure id="words" title={`Sheep words (${SHEEP_WORDS.length})`}>
+        <dl className="flex flex-col gap-2 pb-3">
+          {SHEEP_WORDS.map((w) => (
+            <div key={w.word}>
+              <dt className="font-semibold text-foreground">{w.word}</dt>
+              <dd className="text-sm text-ink-muted">{w.means}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
     </div>
   );
 }

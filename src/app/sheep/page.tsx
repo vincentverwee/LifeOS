@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays } from "lucide-react";
+import { BookOpen, CalendarDays } from "lucide-react";
 import { seasonOf } from "@/lib/breeds/calendar";
+import { wordOfDay } from "@/lib/breeds/words";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { BreedGrid } from "@/components/breeds/BreedGrid";
 import { BREEDS, breedOfDay, breedPhoto, orderBreeds, sightingPhotoUrl } from "@/lib/breeds/breeds";
-import { getOwnPhotos, getSpotted } from "@/lib/data/breeds";
+import { getOwnPhotos, getQuiz, getSeenMonths, getSpotted } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
 import { THEME } from "@/lib/theme";
 
 export default async function SheepPage() {
   if (THEME === "cat") notFound(); // sheep site only
-  const [spotted, ownPhotos, todayKey] = await Promise.all([getSpotted(), getOwnPhotos(), getTodayKey()]);
+  const todayKey = await getTodayKey();
+  const [spotted, ownPhotos, quiz, seen] = await Promise.all([getSpotted(), getOwnPhotos(), getQuiz(todayKey), getSeenMonths(todayKey.slice(0, 4))]);
   const ordered = orderBreeds(BREEDS, spotted);
   const today = breedOfDay(todayKey);
   const ownToday = ownPhotos.get(today.slug);
   const season = seasonOf(todayKey);
+  const word = wordOfDay(todayKey);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -23,9 +26,14 @@ export default async function SheepPage() {
         title="Sheep"
         subtitle={`${spotted.size} of ${BREEDS.length} spotted`}
         action={
-          <Link href="/sheep/identify" className="btn btn-primary inline-flex min-h-11 shrink-0 items-center px-4 text-sm font-semibold">
-            Identify
-          </Link>
+          <div className="flex shrink-0 gap-2">
+            <Link href="/sheep/quiz" className="btn btn-outline inline-flex min-h-11 items-center px-4 text-sm font-semibold">
+              Quiz{quiz.queue.length > 0 && <span className="ml-1.5 tabular-nums text-ink-muted">{quiz.queue.length}</span>}
+            </Link>
+            <Link href="/sheep/identify" className="btn btn-primary inline-flex min-h-11 items-center px-4 text-sm font-semibold">
+              Identify
+            </Link>
+          </div>
         }
       />
       {/* the Home tile names today's season and breed; this is where a tap on it lands */}
@@ -35,7 +43,10 @@ export default async function SheepPage() {
             <CalendarDays size={28} strokeWidth={1.8} aria-hidden="true" />
           </span>
           <span className="flex min-w-0 flex-col">
-            <span className="text-sm text-ink-muted">Now in the sheep year · {season.month}</span>
+            <span className="text-sm text-ink-muted">
+              Now in the sheep year · {season.month}
+              {seen.has(todayKey.slice(0, 7)) && " · seen ✓"}
+            </span>
             <span className="truncate font-semibold text-foreground">{season.title}</span>
             <span className="truncate text-sm text-ink-muted">{season.short}</span>
           </span>
@@ -51,6 +62,16 @@ export default async function SheepPage() {
           </span>
           <span aria-hidden="true" className="ml-auto text-xl text-ink-muted">›</span>
         </Link>
+        <div className="card flex items-center gap-3">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-primary">
+            <BookOpen size={26} strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm text-ink-muted">Word of the day</span>
+            <span className="font-semibold text-foreground">{word.word}</span>
+            <span className="text-sm text-ink-muted">{word.means}</span>
+          </span>
+        </div>
       </div>
       <BreedGrid breeds={ordered} spotted={[...spotted.keys()]} ownPhotos={Object.fromEntries(ownPhotos)} />
     </div>
