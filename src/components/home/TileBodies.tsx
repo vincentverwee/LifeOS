@@ -723,17 +723,12 @@ export const HOME_SECTIONS: HomeSection[] = [
     href: "/invest",
     render: (t) => <InvestTileBody todayKey={t} />,
   },
-  // Sheep site only.
-  ...(THEME === "cat"
-    ? []
-    : [
-        {
-          kind: "breeds" as const,
-          name: "Sheep",
-          href: "/sheep",
-          render: (t: string) => <BreedsTileBody todayKey={t} />,
-        },
-      ]),
+  {
+    kind: "breeds",
+    name: "Sheep",
+    href: "/sheep",
+    render: (t) => <BreedsTileBody todayKey={t} />,
+  },
 ];
 
 /** Every section in this device's order (the `home-tiles` cookie), each with whether its tile shows. */

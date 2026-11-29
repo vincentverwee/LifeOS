@@ -6,12 +6,11 @@ import { Fragment } from "react";
 import { BREEDS_BY_SLUG, breedPhoto, SPOT_LABELS, USE_LABELS } from "@/lib/breeds/breeds";
 import { getBreedSightings } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
-import { THEME } from "@/lib/theme";
 
 export default async function BreedPage({ params }: PageProps<"/sheep/[slug]">) {
   const { slug } = await params;
   const breed = BREEDS_BY_SLUG.get(slug);
-  if (!breed || THEME === "cat") notFound();
+  if (!breed) notFound();
   const [sightings, todayKey] = await Promise.all([getBreedSightings(slug), getTodayKey()]);
   const spot = SPOT_LABELS.filter(([key]) => breed.spot[key]);
 

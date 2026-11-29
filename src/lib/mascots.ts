@@ -15,7 +15,6 @@ export const MASCOT_NAMES: Record<SectionKind, Record<MascotAnimal, string>> = {
   recipes: { sheep: "Chef Baa-tista", cat: "Chef Purrcy" },
   workouts: { sheep: "Coach Ramsay", cat: "Coach Whiskers" },
   invest: { sheep: "Warren Baaffett", cat: "Warren Buffcat" },
-  // Breeds is hidden on the cat build; the cat name only satisfies the type.
   breeds: { sheep: "Judge Woolf", cat: "Judge Whiskers" },
 };
 

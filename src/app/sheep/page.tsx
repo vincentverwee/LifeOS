@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { BookOpen, CalendarDays } from "lucide-react";
 import { seasonOf } from "@/lib/breeds/calendar";
 import { wordOfDay } from "@/lib/breeds/words";
@@ -8,10 +7,8 @@ import { BreedGrid } from "@/components/breeds/BreedGrid";
 import { BREEDS, breedOfDay, breedPhoto, orderBreeds, sightingPhotoUrl } from "@/lib/breeds/breeds";
 import { getOwnPhotos, getQuiz, getSeenMonths, getSpotted } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
-import { THEME } from "@/lib/theme";
 
 export default async function SheepPage() {
-  if (THEME === "cat") notFound(); // sheep site only
   const todayKey = await getTodayKey();
   const [spotted, ownPhotos, quiz, seen] = await Promise.all([getSpotted(), getOwnPhotos(), getQuiz(todayKey), getSeenMonths(todayKey.slice(0, 4))]);
   const ordered = orderBreeds(BREEDS, spotted);

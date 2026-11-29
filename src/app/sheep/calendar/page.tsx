@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Disclosure } from "@/components/Disclosure";
 import { Sheep } from "@/components/icons/Sheep";
@@ -7,12 +6,10 @@ import { comingUp, seasonOf, SHEEP_YEAR } from "@/lib/breeds/calendar";
 import { SHEEP_WORDS } from "@/lib/breeds/words";
 import { getSeenMonths } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
-import { THEME } from "@/lib/theme";
 
 export const metadata = { title: "Sheep calendar" };
 
 export default async function SheepCalendarPage() {
-  if (THEME === "cat") notFound(); // sheep site only
   const todayKey = await getTodayKey();
   const now = seasonOf(todayKey);
   const year = todayKey.slice(0, 4);
