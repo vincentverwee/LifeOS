@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BREEDS, breedOfDay, breedPhoto, USE_LABELS } from "./breeds";
+import { BREEDS, breedOfDay, breedPhoto, orderBreeds, USE_LABELS } from "./breeds";
 
 describe("breeds", () => {
   it("has unique slugs, a known use and a photo on disk for every breed", () => {
@@ -19,6 +19,18 @@ describe("breeds", () => {
       for (const f of b.facts) expect(f.length, `${b.slug}: ${f}`).toBeLessThanOrEqual(160);
       for (const v of Object.values(b.spot)) expect(v, b.slug).not.toMatch(/not described/i);
     }
+  });
+
+  it("orders spotted breeds first, newest sighting first, then the rest A–Z", () => {
+    const seen = new Map([
+      ["texel", "2026-10-01"],
+      ["suffolk", "2026-11-20"],
+    ]);
+    const order = orderBreeds(BREEDS, seen).map((b) => b.slug);
+    expect(order.slice(0, 2)).toEqual(["suffolk", "texel"]);
+    const rest = orderBreeds(BREEDS, seen).slice(2).map((b) => b.name);
+    expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
+    expect(order).toHaveLength(BREEDS.length);
   });
 
   it("picks one breed per day, a different one the next day", () => {

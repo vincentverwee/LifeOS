@@ -562,6 +562,17 @@ export const breedPhoto = (slug: string) => `/breeds/${slug}.jpg`;
 /** Your own photo from a sighting (served by /api/breeds/photo/[id]). */
 export const sightingPhotoUrl = (photoId: string) => `/api/breeds/photo/${photoId}`;
 
+/** The grid's order: breeds you've spotted first (newest sighting first), then the rest A–Z. */
+export function orderBreeds(breeds: Breed[], lastSeen: Map<string, string>): Breed[] {
+  return [...breeds].sort((a, b) => {
+    const sa = lastSeen.get(a.slug);
+    const sb = lastSeen.get(b.slug);
+    if (sa && sb) return sb.localeCompare(sa) || a.name.localeCompare(b.name);
+    if (sa || sb) return sa ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
 /** The same breed all day, a different one each day (cycles through the list). */
 export function breedOfDay(todayKey: string): Breed {
   const day = Math.floor(Date.parse(`${todayKey}T00:00:00Z`) / 86_400_000);
