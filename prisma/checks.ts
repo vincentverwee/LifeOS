@@ -229,7 +229,7 @@ export const CHECKS: Check[] = [
     name: "breed_quiz_card",
     table: "BreedQuizCard",
     check: `("box" BETWEEN 0 AND 5 AND "right" >= 0 AND "wrong" >= 0)`,
-    columns: "breed, box, right, wrong",
+    columns: 'breed, box, "right", "wrong"', // right is a reserved word in Postgres
     label: "Breed quiz cards with a bad box or a negative count",
     fix: "Fix those quiz cards first.",
   },
