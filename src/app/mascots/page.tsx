@@ -91,9 +91,9 @@ const SAMPLES: Record<Exclude<MascotKind, "plain">, MoodInput[]> = {
     { kind: "invest", hasTrades: false, monthPct: null },
   ],
   breeds: [
-    { kind: "breeds", spotted: 12, total: 70, lastOn: "2026-11-05" },
-    { kind: "breeds", spotted: 13, total: 70, lastOn: SAMPLE_TODAY },
-    { kind: "breeds", spotted: 0, total: 70, lastOn: null },
+    { kind: "breeds", spotted: 12, total: 86, lastOn: "2026-11-05" },
+    { kind: "breeds", spotted: 13, total: 86, lastOn: SAMPLE_TODAY },
+    { kind: "breeds", spotted: 0, total: 86, lastOn: null },
   ],
 };
 
