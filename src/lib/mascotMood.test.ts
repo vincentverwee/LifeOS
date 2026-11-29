@@ -144,3 +144,15 @@ describe("invest", () => {
     expect(moodFor(i(-0.01), "W", "2026-11-16", 12).mood).toBe("default");
   });
 });
+
+describe("breeds", () => {
+  const b = (spotted: number, lastOn: string | null): MoodInput => ({ kind: "breeds", spotted, total: 70, lastOn });
+  it("is happy on a sighting day or when every breed is spotted", () => {
+    expect(mood(b(3, TODAY))).toBe("happy");
+    expect(mood(b(70, "2026-10-01"))).toBe("happy");
+  });
+  it("otherwise counts calmly", () => {
+    expect(mood(b(0, null))).toBe("default");
+    expect(moodFor(b(12, "2026-10-01"), "J", TODAY, NOON).line).toContain("12 of 70");
+  });
+});

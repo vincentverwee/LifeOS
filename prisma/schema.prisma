@@ -787,6 +787,18 @@ model DiaryEntry {
   updatedAt DateTime @updatedAt
 }
 
+/// A sheep breed seen in real life. `breed` is a slug from src/lib/breeds/breeds.ts (the guide is static data); several sightings per breed are fine.
+model BreedSighting {
+  id        String   @id @default(cuid())
+  breed     String
+  seenOn    DateTime @db.Date
+  place     String?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([breed])
+}
+
 /// The weekly review's "win of the week": one line per week, keyed by that week's Monday.
 model WeekReview {
   weekStart DateTime @id @db.Date

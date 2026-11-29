@@ -21,7 +21,8 @@ export type MascotKind =
   | "waypoint"
   | "recipes"
   | "workouts"
-  | "invest";
+  | "invest"
+  | "breeds";
 
 export const MASCOT_KINDS: MascotKind[] = [
   "plain",
@@ -36,6 +37,7 @@ export const MASCOT_KINDS: MascotKind[] = [
   "recipes",
   "workouts",
   "invest",
+  "breeds",
 ];
 
 const O = "currentColor";
@@ -347,6 +349,18 @@ function ChartCard() {
   );
 }
 
+/** A prize rosette: frilled disc with two ribbon tails, for the breed show judge. */
+function Rosette() {
+  return (
+    <>
+      <path d="M-5 4 L-8 16 L-4.5 13.5 L-2 17 L0 5 Z M5 4 L8 16 L4.5 13.5 L2 17 L0 5 Z" fill={O} stroke={O} strokeWidth="1" strokeLinejoin="round" />
+      <circle r="10" fill={O} />
+      <circle r="6.5" fill={W} />
+      <circle r="3" fill={O} />
+    </>
+  );
+}
+
 /** The prop layer for one kind, drawn on top of the head. */
 export function MascotProp({ kind, animal }: { kind: MascotKind; animal: MascotAnimal }) {
   const a = ANCHORS[animal];
@@ -412,6 +426,12 @@ export function MascotProp({ kind, animal }: { kind: MascotKind; animal: MascotA
             <ChartCard />
           </At>
         </>
+      );
+    case "breeds":
+      return (
+        <At p={nudge(a.front, 3, 0)} rotate={-10}>
+          <Rosette />
+        </At>
       );
     case "wardrobe":
       return (

@@ -11,6 +11,8 @@ import { getLastWashByLoad, getWardrobeGlance } from "@/lib/data/wardrobe";
 import { getWaypointGlance } from "@/lib/data/waypoint";
 import { getWorkoutsGlance } from "@/lib/data/workouts";
 import { getInvestGlance } from "@/lib/data/invest";
+import { getBreedsGlance } from "@/lib/data/breeds";
+import { BREEDS } from "@/lib/breeds/breeds";
 import { mascotName } from "@/lib/mascots";
 import { moodFor, type MascotMood, type MoodInput } from "@/lib/mascotMood";
 import { THEME } from "@/lib/theme";
@@ -73,6 +75,10 @@ async function moodInput(kind: SectionKind, todayKey: string): Promise<MoodInput
     case "invest": {
       const g = await getInvestGlance(todayKey);
       return { kind, hasTrades: g.slices.length > 0 || g.value > 0, monthPct: g.monthPct };
+    }
+    case "breeds": {
+      const g = await getBreedsGlance();
+      return { kind, spotted: g.spotted.size, total: BREEDS.length, lastOn: g.latest?.seenOn ?? null };
     }
   }
 }

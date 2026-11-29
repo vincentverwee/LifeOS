@@ -29,6 +29,8 @@ import { mascotName } from "@/lib/mascots";
 import { THEME } from "@/lib/theme";
 import { getInvestGlance } from "@/lib/data/invest";
 import { TrendLine } from "@/components/invest/TrendLine";
+import { getBreedsGlance } from "@/lib/data/breeds";
+import { BREEDS, breedOfDay, breedPhoto } from "@/lib/breeds/breeds";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -576,6 +578,28 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
   );
 }
 
+/** Today's breed with its photo, and how many you've spotted. */
+async function BreedsTileBody({ todayKey }: { todayKey: string }) {
+  const { spotted } = await getBreedsGlance();
+  const breed = breedOfDay(todayKey);
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
+        <img src={breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+        <div className="min-w-0">
+          <p className="text-[13px] text-ink-muted">Breed of the day</p>
+          <p className="truncate font-semibold text-foreground">{breed.name}</p>
+          <p className="truncate text-[13px] text-ink-muted">{breed.origin}</p>
+        </div>
+      </div>
+      <p className="mt-auto pt-3 text-sm text-ink-muted">
+        {spotted.size} of {BREEDS.length} spotted{spotted.has(breed.slug) && " · this one too"}
+      </p>
+    </>
+  );
+}
+
 export type HomeSection = {
   kind: SectionKind;
   name: string;
@@ -652,6 +676,17 @@ export const HOME_SECTIONS: HomeSection[] = [
     href: "/invest",
     render: (t) => <InvestTileBody todayKey={t} />,
   },
+  // Sheep site only.
+  ...(THEME === "cat"
+    ? []
+    : [
+        {
+          kind: "breeds" as const,
+          name: "Sheep breeds",
+          href: "/breeds",
+          render: (t: string) => <BreedsTileBody todayKey={t} />,
+        },
+      ]),
 ];
 
 /** The quick column's entries: each section's mascot by name (Penny, Hops…), opening its page. */

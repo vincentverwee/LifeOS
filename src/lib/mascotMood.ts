@@ -36,7 +36,8 @@ export type MoodInput =
       hasTrades: boolean;
       /** Growth this month without new money, as a share (0.02 = +2 %); null = unknown. */
       monthPct: number | null;
-    };
+    }
+  | { kind: "breeds"; spotted: number; total: number; lastOn: string | null };
 
 export type MascotMood = { mood: Mood; line: string };
 
@@ -145,6 +146,13 @@ function sectionMood(input: MoodInput, name: string, todayKey: string): MascotMo
       if (input.monthPct !== null && input.monthPct <= INVEST_WORRY_PCT)
         return { mood: "worried", line: `${name} is holding steady through a rough month. Think long term.` };
       return { mood: "default", line: `${name} says: time in the market beats timing it.` };
+    case "breeds":
+      if (input.lastOn === todayKey) return { mood: "happy", line: `${name} is delighted: a new sighting today!` };
+      if (input.total > 0 && input.spotted >= input.total) return { mood: "happy", line: `${name} awards you best in show: all ${input.total} spotted.` };
+      return {
+        mood: "default",
+        line: input.spotted === 0 ? `${name} is waiting for your first sighting.` : `${name} counts ${input.spotted} of ${input.total} spotted.`,
+      };
   }
 }
 
