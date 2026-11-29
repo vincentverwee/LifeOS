@@ -1,9 +1,25 @@
 // Pure: the "which sheep is this?" key. Answers narrow the breeds; a wrong answer only lowers a
 // breed's score, and the next question is the one that best splits the breeds still in the running.
+// "Where are you?" always comes first: a breed not usually seen there counts as one mismatch, so
+// local breeds lead and others only turn up among the closest when nothing local fits.
 import { BREEDS, type Breed } from "./breeds";
 import { TRAITS } from "./traits";
 
 export const QUESTIONS = [
+  {
+    trait: "region",
+    question: "Where are you?",
+    options: [
+      ["benelux", "Belgium or the Netherlands"],
+      ["france", "France"],
+      ["britain", "Great Britain"],
+      ["ireland", "Ireland"],
+      ["germany-alps", "Germany, Austria or Switzerland"],
+      ["nordic", "Scandinavia or Iceland"],
+      ["south-europe", "Spain, Italy or the Balkans"],
+      ["elsewhere", "Somewhere else"],
+    ],
+  },
   {
     trait: "face",
     question: "What does the face look like?",
@@ -123,6 +139,7 @@ const EASY = new Set<Trait>(["face", "body", "coat", "horns"]);
  * smallest, easy questions first. Null when one breed is left or no question tells the leaders apart any more.
  */
 export function nextQuestion(answers: Answers): Question | null {
+  if (!("region" in answers)) return QUESTIONS[0];
   return bestSplit(answers, true) ?? bestSplit(answers, false);
 }
 
@@ -132,7 +149,7 @@ function bestSplit(answers: Answers, easy: boolean): Question | null {
   let best: Question | null = null;
   let bestWorst = pool.length;
   for (const q of QUESTIONS) {
-    if (q.trait in answers || EASY.has(q.trait) !== easy) continue;
+    if (q.trait === "region" || q.trait in answers || EASY.has(q.trait) !== easy) continue;
     const worst = Math.max(
       ...q.options.map(([value]) => pool.filter((m) => (TRAITS[m.breed.slug][q.trait] as string[]).includes(value)).length),
     );

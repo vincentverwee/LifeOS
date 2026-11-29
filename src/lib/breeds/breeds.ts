@@ -554,6 +554,96 @@ export const BREEDS: Breed[] = [
     facts: ["A ram's horns can weigh up to 14 kg, as much as all the bones in his body.","Lewis and Clark called them \"argalia\", mistaking them for the Asian argali.","Andy Warhol made a print of a bighorn ram for his 1983 Endangered Species series."],
     credit: { author: "YellowstoneNPS", license: "Public domain", url: "https://commons.wikimedia.org/wiki/File:Bighorn_sheep_grazing_in_Gardiner,_Montana_(53515677710).jpg" },
   },
+  {
+    slug: "ryeland", name: "Ryeland", origin: "England", use: "meat",
+    spot: { face: "Small white woolly head, smaller than most terminal sires", fleece: "White, kemp-free wool that resists felting; staple 8–10 cm", horns: "None, naturally hornless", size: "Blocky and compact; black hooves" },
+    facts: ["Seven centuries ago the monks of Leominster grazed it on rye pastures, which gave it its name.","Queen Elizabeth I loved her 'Lemster' wool stockings so much she would wear no other wool.","So hardy that Sir Joseph Banks said Ryelands 'deserve a niche in the temple of famine'."],
+    credit: { author: "Michael Garlick", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Allwood_Green,_Lines_Farm,_Large_field_with_grazing_Ryeland_sheep_-_geograph.org.uk_-_6664944.jpg" },
+  },
+  {
+    slug: "shropshire", name: "Shropshire", origin: "England", use: "meat",
+    spot: { face: "Dark brown to soft black face and ears, with a cap of white wool over the poll and cheeks", fleece: "White, dense, fine wool; legs woolly too", horns: "None (polled)", size: "Medium; rams about 80–110 kg, ewes 65–90 kg" },
+    facts: ["Its breeders founded the world's first sheep breed society and flock book in 1882.","Around 1900 it was the most numerous sheep breed in the whole United States.","It won't nibble conifers, so Christmas tree farmers use it to keep the grass short."],
+    credit: { author: "Steven Walling", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:Shropshire_Clark_County_fair.JPG" },
+  },
+  {
+    slug: "dorset-down", name: "Dorset Down", origin: "England", use: "meat",
+    spot: { face: "Dark brown face, with wool over the forehead", fleece: "Short white wool", horns: "None", size: "Medium-sized and robust" },
+    facts: ["It came about in the early 1800s by crossing local and Hampshire ewes with Southdown rams.","Despite the name it's no close relative of the white-faced Dorset Horn.","It was a favourite UK terminal sire until Continental breeds like the Texel arrived."],
+    credit: { author: "Saruman", license: "Public domain", url: "https://commons.wikimedia.org/wiki/File:Mouton_Dorset_Down.JPG" },
+  },
+  {
+    slug: "exmoor-horn", name: "Exmoor Horn", origin: "England", use: "wool",
+    spot: { face: "White face, often with a pink nose", fleece: "Dense white wool", horns: "Horned; both ewes and rams curl round" },
+    facts: ["It descends from sheep that roamed the Exmoor moors for several hundred years.","In 1947 over a quarter of the sheep on Somerset's Exmoor were pure Exmoor Horns.","Of about 19,000 registered breeding ewes, around 15,000 still live on Exmoor itself."],
+    credit: { author: "Colin Smith", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Exmoor_Horn_Sheep_-_geograph.org.uk_-_2912061.jpg" },
+  },
+  {
+    slug: "derbyshire-gritstone", name: "Derbyshire Gritstone", origin: "England", use: "meat",
+    spot: { face: "Black and white face", fleece: "White, finer than most hill breeds", horns: "None (polled)", size: "Large for a hill sheep" },
+    facts: ["One of the oldest British breeds, a hardy sheep of the hills.","You'll mostly find it around Derbyshire, Cheshire, Yorkshire and Lancashire.","Its fleece is finer than most hill breeds, yet it's kept mainly for meat."],
+    credit: { author: "Jeff Buck", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Derbyshire_Gritstone_Sheep_-_geograph.org.uk_-_7094634.jpg" },
+  },
+  {
+    slug: "whitefaced-woodland", name: "Whitefaced Woodland", origin: "England", use: "wool",
+    spot: { face: "Broad white face, muzzle often pink, golden eyes; no black rings round the eyes", fleece: "White and fine for a hill breed; staple 15–20 cm", horns: "Both sexes; rams have heavy spiralling horns", size: "One of the largest British hill breeds", tail: "Distinctly muscular; rams' tails are traditionally left long" },
+    facts: ["Also called the Penistone sheep, after a Yorkshire town with sheep sales since 1699.","Its breed standard asks for golden eyes and horns that never look goat-like.","Rams traditionally keep their long tails, while ewes' tails are docked."],
+    credit: { author: "Mark Hogan from London, UK, USA", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Sheep_at_Freightliner_Farm.jpg" },
+  },
+  {
+    slug: "llanwenog", name: "Llanwenog", origin: "Wales", use: "meat",
+    spot: { face: "Black face with a tuft of wool on the forehead", fleece: "White, high-quality wool of medium length; staple about 7.5 cm", horns: "None", size: "Medium; rams 90 kg or more, ewes about 55 kg; black legs" },
+    facts: ["Bred in the Teifi Valley in the 1800s, partly from the now-extinct Llanllwni sheep.","Most ewes have twins, and twin lambs reach almost 20 kg of carcass in just 56 days.","So placid and easy to handle that it can winter indoors without stress."],
+    credit: { author: "John Haynes", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Llanwenog_sheep_near_Erw%27r-dalar_-_geograph.org.uk_-_2938885.jpg" },
+  },
+  {
+    slug: "blue-texel", name: "Blue Texel", origin: "Netherlands", use: "meat",
+    spot: { face: "Dark face with paler markings around the eyes and muzzle", fleece: "Blue-grey wool, a colour variety of the Texel", horns: "None" },
+    facts: ["Around 1968 a Frisian farmer found a blue-grey ram lamb born alongside two white ones, and bred on from it.","Blue lambs were long ignored until deliberate breeding for the colour began in the 1970s.","Its own flock book and breed society were started by seven breeders in 1983."],
+    credit: { author: "Lh", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:Blauwetexelaar.jpg" },
+  },
+  {
+    slug: "north-of-england-mule", name: "North of England Mule", origin: "England", use: "dual",
+    spot: { face: "White with dark patches, from its Swaledale mother", fleece: "White wool", horns: "None" },
+    facts: ["Not a breed but a cross: a Bluefaced Leicester ram with a Swaledale ewe.","Mule ewes are usually crossed again with a Suffolk or Texel ram to breed lambs for meat."],
+    credit: { author: "Mike Quinn", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Mules_at_Middle_Farm_-_geograph.org.uk_-_6379249.jpg" },
+  },
+  {
+    slug: "roussin", name: "Roussin de la Hague", origin: "France", use: "meat",
+    spot: { face: "Brown to dark, wool-free face with lively eyes and high-set upright ears", fleece: "White, half-long wool that leaves the head and legs bare", horns: "None", size: "Large; ewes 70–90 kg, rams 100–130 kg" },
+    facts: ["It comes from the windy tip of the Cotentin in Normandy, where nearly all 7,000–8,000 ewes still live.","It is raised as pré-salé lamb, grazed on salt meadows by the sea.","An annual fair in Jobourg celebrates the breed every August."],
+    credit: { author: "HaguardDuNord", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:Digulleville_-_Roussins_zoom.jpg" },
+  },
+  {
+    slug: "karakachan", name: "Karakachan", origin: "Bulgaria", use: "dual",
+    spot: { face: "Bare head, black skin around the eyes and nose", fleece: "Coarse, shaggy wool growing 25–40 cm a year, mostly black, grey or brown, rarely white", horns: "Rams have long spiral horns; ewes are mostly hornless", size: "Small and low; ewes 25–35 kg, rams 35–55 kg", tail: "Short, just past the hocks, with some fat at the root" },
+    facts: ["Sheep looking much like it appear on pottery from the heyday of the Thracians.","Nomadic Karakachan shepherds walked it between summer mountains and winter pastures by the Aegean.","Its long, stringy fleece lets rain run off fast, keeping the sheep dry in mountain downpours."],
+    credit: { author: "Izvora", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:Karakachan_Sheep_3.JPG" },
+  },
+  {
+    slug: "churra", name: "Churra", origin: "Spain", use: "dual",
+    spot: { face: "White with dark rings around the eyes and a dark muzzle", fleece: "Coarse white wool, good for carpets" },
+    facts: ["Its name simply means 'coarse-woolled'.","Conquistadors took it to the Americas, where it gave rise to the Navajo-Churro.","In Zamora its milk is made into Zamorano cheese."],
+    credit: { author: "Churroteo", license: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:Sementales_raza_churra.jpg" },
+  },
+  {
+    slug: "latxa", name: "Latxa", origin: "Spain", use: "milk",
+    spot: { face: "Short hair, black or reddish blonde", fleece: "Very long, coarse wool that almost reaches the ground", horns: "Rams have long spiral horns; ewes are hornless or short-horned", size: "Small to medium; 65–75 cm tall" },
+    facts: ["Its milk, unpasteurised, goes into the Basque Idiazábal and Roncal cheeses.","Flocks are walked up to mountain pastures for summer, some still milked by hand up there.","'Latxa' means rough in Basque, after its coarse wool."],
+    credit: { author: "Josemari Gutiérrez", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Pecore_latxa_navarra.jpg" },
+  },
+  {
+    slug: "manchega", name: "Manchega", origin: "Spain", use: "dual",
+    spot: { face: "White face with long drooping ears", fleece: "White wool" },
+    facts: ["Only Manchega lambs can be sold as protected 'Cordero Manchego' meat.","Lambs must drink their mother's milk for at least 30 days.","Farms keep it for both milking and meat."],
+    credit: { author: "Alfaropaco", license: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:IGP_Cordero_Manchego.jpg" },
+  },
+  {
+    slug: "sarda", name: "Sardinian sheep", origin: "Italy", use: "milk",
+    spot: { face: "White and wool-free, sometimes with flecks of colour", fleece: "Long, coarse white wool, bare lower legs", horns: "Ewes hornless; rams may have small stubs", size: "Medium; ewes ~42 kg, rams ~59 kg" },
+    facts: ["Italy's most numerous sheep, around five million of them.","Most of its milk becomes pecorino sardo or pecorino romano cheese.","In Tunisia it is known as the Sicilo-Sarde."],
+    credit: { author: "gerlos from Italy", license: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Pecora_Vanitosa.jpg" },
+  },
 ];
 
 export const BREEDS_BY_SLUG = new Map(BREEDS.map((b) => [b.slug, b]));

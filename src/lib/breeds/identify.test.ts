@@ -49,4 +49,20 @@ describe("identify", () => {
     expect(leaders({})).toHaveLength(BREEDS.length);
     expect(nextQuestion({})).not.toBeNull();
   });
+
+  it("always asks where you are first, and never again once answered or skipped", () => {
+    expect(nextQuestion({})?.trait).toBe("region");
+    expect(nextQuestion({ face: "black" })?.trait).toBe("region");
+    expect(nextQuestion({ region: null })?.trait).not.toBe("region");
+    expect(nextQuestion({ region: "ireland" })?.trait).not.toBe("region");
+  });
+
+  it("puts local breeds first, and still offers others when nothing local fits", () => {
+    const ireland: Answers = { region: "ireland", face: "black", horns: "both", coat: "long" };
+    expect(leaders(ireland).map((m) => m.breed.slug)).toContain("scottish-blackface");
+    expect(leaders(ireland).map((m) => m.breed.slug)).not.toContain("valais-blacknose");
+    // A Valais Blacknose seen in Ireland: not local, but it's still near the top.
+    const rank = matches({ ...answersFor("valais-blacknose"), region: "ireland" }).findIndex((m) => m.breed.slug === "valais-blacknose");
+    expect(rank).toBeLessThan(10);
+  });
 });

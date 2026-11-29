@@ -111,3 +111,18 @@ From [Wikimedia Commons](https://commons.wikimedia.org), each under its own lice
 | breeds/argali.jpg | Argali | James Eaton | CC0 | https://commons.wikimedia.org/wiki/File:Ovis_ammon_350434313.jpg |
 | breeds/urial.jpg | Urial | Saeed Davari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Parvand_wildlife_refuge_of_Sabzevar_001.jpg |
 | breeds/bighorn.jpg | Bighorn sheep | YellowstoneNPS | Public domain | https://commons.wikimedia.org/wiki/File:Bighorn_sheep_grazing_in_Gardiner,_Montana_(53515677710).jpg |
+| breeds/ryeland.jpg | Ryeland | Michael Garlick | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Allwood_Green,_Lines_Farm,_Large_field_with_grazing_Ryeland_sheep_-_geograph.org.uk_-_6664944.jpg |
+| breeds/shropshire.jpg | Shropshire | Steven Walling | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Shropshire_Clark_County_fair.JPG |
+| breeds/dorset-down.jpg | Dorset Down | Saruman | Public domain | https://commons.wikimedia.org/wiki/File:Mouton_Dorset_Down.JPG |
+| breeds/exmoor-horn.jpg | Exmoor Horn | Colin Smith | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Exmoor_Horn_Sheep_-_geograph.org.uk_-_2912061.jpg |
+| breeds/derbyshire-gritstone.jpg | Derbyshire Gritstone | Jeff Buck | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Derbyshire_Gritstone_Sheep_-_geograph.org.uk_-_7094634.jpg |
+| breeds/whitefaced-woodland.jpg | Whitefaced Woodland | Mark Hogan from London, UK, USA | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Sheep_at_Freightliner_Farm.jpg |
+| breeds/llanwenog.jpg | Llanwenog | John Haynes | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Llanwenog_sheep_near_Erw%27r-dalar_-_geograph.org.uk_-_2938885.jpg |
+| breeds/blue-texel.jpg | Blue Texel | Lh | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Blauwetexelaar.jpg |
+| breeds/north-of-england-mule.jpg | North of England Mule | Mike Quinn | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Mules_at_Middle_Farm_-_geograph.org.uk_-_6379249.jpg |
+| breeds/roussin.jpg | Roussin de la Hague | HaguardDuNord | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Digulleville_-_Roussins_zoom.jpg |
+| breeds/karakachan.jpg | Karakachan | Izvora | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Karakachan_Sheep_3.JPG |
+| breeds/churra.jpg | Churra | Churroteo | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Sementales_raza_churra.jpg |
+| breeds/latxa.jpg | Latxa | Josemari Gutiérrez | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pecore_latxa_navarra.jpg |
+| breeds/manchega.jpg | Manchega | Alfaropaco | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:IGP_Cordero_Manchego.jpg |
+| breeds/sarda.jpg | Sardinian sheep | gerlos from Italy | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Pecora_Vanitosa.jpg |
