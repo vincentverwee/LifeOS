@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
       { source: "/notifications", destination: "/settings", permanent: true },
       // Wardrobe opens on Items (the Wash screen lives at /wardrobe/wash).
       { source: "/wardrobe", destination: "/wardrobe/items", permanent: false },
+      // Sheep breeds became Sheep. A slug has no dot, so the stock photos (/breeds/<slug>.jpg) aren't redirected.
+      { source: "/breeds", destination: "/sheep", permanent: true },
+      { source: "/breeds/:slug([a-z0-9-]+)", destination: "/sheep/:slug", permanent: true },
     ];
   },
   async headers() {

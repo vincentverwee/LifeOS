@@ -30,7 +30,8 @@ import { THEME } from "@/lib/theme";
 import { getInvestGlance } from "@/lib/data/invest";
 import { TrendLine } from "@/components/invest/TrendLine";
 import { getBreedsGlance } from "@/lib/data/breeds";
-import { BREEDS, BREEDS_BY_SLUG, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
+import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
+import { seasonOf } from "@/lib/breeds/calendar";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -578,12 +579,12 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
   );
 }
 
-/** How many breeds you've spotted (the headline, like the other tiles), your last sighting, today's breed and a progress bar. */
+/** How many breeds you've spotted (the headline, like the other tiles), where the sheep year is, today's breed and a progress bar. */
 async function BreedsTileBody({ todayKey }: { todayKey: string }) {
-  const { spotted, ownPhotos, latest } = await getBreedsGlance();
+  const { spotted, ownPhotos } = await getBreedsGlance();
   const breed = breedOfDay(todayKey);
   const own = ownPhotos.get(breed.slug);
-  const lastName = latest && BREEDS_BY_SLUG.get(latest.breed)?.name;
+  const season = seasonOf(todayKey);
   const left = BREEDS.length - spotted.size;
   return (
     <>
@@ -595,13 +596,11 @@ async function BreedsTileBody({ todayKey }: { todayKey: string }) {
       ) : (
         <p className="text-sm text-ink-muted">{spotted.size === 0 ? "Spot your first one" : `${left} to go`}</p>
       )}
-      {latest && lastName && (
-        <p className="mt-3 truncate border-t border-border pt-2.5 text-[13px] text-foreground">
-          <span className="text-ink-muted">Last spotted · </span>
-          {lastName}
-          <span className="text-ink-muted"> · {describeSince(latest.seenOn, todayKey).toLowerCase()}</span>
-        </p>
-      )}
+      <p className="mt-3 truncate border-t border-border pt-2.5 text-[13px] text-foreground">
+        <span className="text-ink-muted">Now · </span>
+        {season.title}
+        <span className="text-ink-muted"> · {season.short}</span>
+      </p>
       <p className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[13px] text-foreground">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
         <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-7 w-7 shrink-0 rounded-full object-cover" />
@@ -702,8 +701,8 @@ export const HOME_SECTIONS: HomeSection[] = [
     : [
         {
           kind: "breeds" as const,
-          name: "Sheep breeds",
-          href: "/breeds",
+          name: "Sheep",
+          href: "/sheep",
           render: (t: string) => <BreedsTileBody todayKey={t} />,
         },
       ]),

@@ -87,7 +87,7 @@ export function Identifier() {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {shown.map(({ breed }) => (
             <li key={breed.slug}>
-              <Link href={`/breeds/${breed.slug}`} className="tap block overflow-hidden rounded-2xl border border-border bg-surface hover:border-primary">
+              <Link href={`/sheep/${breed.slug}`} className="tap block overflow-hidden rounded-2xl border border-border bg-surface hover:border-primary">
                 <div className="aspect-[4/3] bg-surface-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small local photos, already sized */}
                   <img src={breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />

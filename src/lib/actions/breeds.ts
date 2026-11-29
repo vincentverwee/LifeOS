@@ -13,7 +13,7 @@ export type SightingFormState = { ok: true; at: number } | { ok: false; error: s
 
 function revalidate() {
   revalidatePath("/");
-  revalidatePath("/breeds", "layout");
+  revalidatePath("/sheep", "layout");
 }
 
 const optional = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
