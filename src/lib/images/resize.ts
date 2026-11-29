@@ -42,6 +42,14 @@ function hasCutout(ctx: CanvasRenderingContext2D, width: number, height: number)
   return clear / (data.length / 16) > 0.02;
 }
 
+/** Longest side and JPEG quality to try in turn for a normal photo; the first that fits `PHOTO_LIMITS` wins. */
+const JPEG_STEPS: [number, number][] = [
+  [900, 0.75],
+  [900, 0.6],
+  [720, 0.6],
+  [600, 0.5],
+];
+
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 
@@ -63,7 +71,8 @@ async function smallPng(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D
 
 /**
  * Shrinks a photo in the browser before it is uploaded. A normal photo becomes a JPEG,
- * longest side 900 px (~100 KB). A photo with its background removed keeps it empty
+ * longest side 900 px (~100 KB; stepped down in size and quality if a very detailed one would
+ * pass `PHOTO_LIMITS`). A photo with its background removed keeps it empty
  * (the app fills it with its own colour), longest side `cutoutSide`: WebP where the
  * browser can write it, else a 256-colour PNG (Safari, so every iPhone cut-out), made
  * smaller still if it would pass `PHOTO_LIMITS` (server actions cap requests at 1 MB).
@@ -74,9 +83,13 @@ export async function resizeImage(file: File, { cutoutSide = 700 }: { cutoutSide
   try {
     const { canvas, ctx } = draw(source, 900);
     if (!hasCutout(ctx, canvas.width, canvas.height)) {
-      const jpeg = await toBlob(canvas, "image/jpeg", 0.75);
-      if (!jpeg) throw new Error("Can't shrink the photo.");
-      return jpeg;
+      // Very detailed photos (wool, grass, gravel) can pass the limit at 900 px; step down until they fit.
+      for (const [side, quality] of JPEG_STEPS) {
+        const jpeg = await toBlob(side === 900 ? canvas : draw(source, side).canvas, "image/jpeg", quality);
+        if (!jpeg) throw new Error("Can't shrink the photo.");
+        if (jpeg.size <= PHOTO_LIMITS["image/jpeg"]) return jpeg;
+      }
+      throw new Error("That photo is too big.");
     }
     for (const side of [1, 0.8, 0.64, 0.5].map((f) => Math.round(cutoutSide * f))) {
       const small = draw(source, side);

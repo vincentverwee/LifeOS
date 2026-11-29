@@ -50,7 +50,7 @@ From [Wikimedia Commons](https://commons.wikimedia.org), each under its own lice
 | breeds/karakul.jpg | Karakul | Jean from Shelbyville, KY | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Karakul_sheep_in_Akron_Zoo.jpg |
 | breeds/awassi.jpg | Awassi | Томасина | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Awassi_sheep_Bulgaria_01.jpg |
 | breeds/gotland.jpg | Gotland | Jens Bonderup Kjeldsen | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Ramlamb_no._114367-00009_(Official_Danish_animal_register).jpg |
-| breeds/finnsheep.jpg | Finnsheep | Tiia Monto | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sheep_in_Ysitien_lemmikki_zoo,_Jyv%C3%A4skyl%C3%A4.jpg |
+| breeds/finnsheep.jpg | Finnsheep | Tiia Monto | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Sheep_in_Jyv%C3%A4skyl%C3%A4_2.jpg |
 | breeds/icelandic.jpg | Icelandic | Diego Delso | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Oveja_islandesa,_Gr%C3%A1br%C3%B3k,_Vesturland,_Islandia,_2014-08-15,_DD_097_(cropped).JPG |
 | breeds/spaelsau.jpg | Spælsau | Thomas Mues from Berlin, Germany | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Norway_sheep_portrait.jpg |
 | breeds/shetland.jpg | Shetland | Jean | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Shetland_sheep_moorit.jpg |

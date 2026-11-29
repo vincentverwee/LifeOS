@@ -3,7 +3,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { SightingForm } from "@/components/breeds/SightingForm";
 import { SightingPhoto } from "@/components/breeds/SightingPhoto";
-import { BREEDS_BY_SLUG, breedPhoto, USE_LABELS } from "@/lib/breeds/breeds";
+import { Fragment } from "react";
+import { BREEDS_BY_SLUG, breedPhoto, SPOT_LABELS, USE_LABELS } from "@/lib/breeds/breeds";
 import { getBreedSightings } from "@/lib/data/breeds";
 import { deleteSighting } from "@/lib/actions/breeds";
 import { formatDay } from "@/lib/reminders/schedule";
@@ -15,6 +16,7 @@ export default async function BreedPage({ params }: PageProps<"/breeds/[slug]">)
   const breed = BREEDS_BY_SLUG.get(slug);
   if (!breed || THEME === "cat") notFound();
   const [sightings, todayKey] = await Promise.all([getBreedSightings(slug), getTodayKey()]);
+  const spot = SPOT_LABELS.filter(([key]) => breed.spot[key]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,14 +37,27 @@ export default async function BreedPage({ params }: PageProps<"/breeds/[slug]">)
         </figcaption>
       </figure>
 
-      <section className="card flex flex-col gap-3">
-        <div>
-          <h2 className="section-title">How to spot it</h2>
-          <p className="mt-1 text-foreground">{breed.look}</p>
-        </div>
+      <section className="card flex flex-col gap-4">
+        {spot.length > 0 && (
+          <div>
+            <h2 className="section-title">How to spot it</h2>
+            <dl className="mt-2 grid grid-cols-[4.5rem_1fr] gap-x-3 gap-y-2">
+              {spot.map(([key, label]) => (
+                <Fragment key={key}>
+                  <dt className="text-sm text-ink-muted">{label}</dt>
+                  <dd className="text-foreground">{breed.spot[key]}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          </div>
+        )}
         <div>
           <h2 className="section-title">Did you know</h2>
-          <p className="mt-1 text-foreground">{breed.fact}</p>
+          <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-foreground marker:text-primary">
+            {breed.facts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
         </div>
       </section>
 
