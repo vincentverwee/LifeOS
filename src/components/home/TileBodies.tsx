@@ -30,7 +30,7 @@ import { THEME } from "@/lib/theme";
 import { getInvestGlance } from "@/lib/data/invest";
 import { TrendLine } from "@/components/invest/TrendLine";
 import { getBreedsGlance } from "@/lib/data/breeds";
-import { BREEDS, breedOfDay, breedPhoto } from "@/lib/breeds/breeds";
+import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -580,13 +580,14 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
 
 /** Today's breed with its photo, and how many you've spotted. */
 async function BreedsTileBody({ todayKey }: { todayKey: string }) {
-  const { spotted } = await getBreedsGlance();
+  const { spotted, ownPhotos } = await getBreedsGlance();
   const breed = breedOfDay(todayKey);
+  const own = ownPhotos.get(breed.slug);
   return (
     <>
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
-        <img src={breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
+        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
         <div className="min-w-0">
           <p className="text-[13px] text-ink-muted">Breed of the day</p>
           <p className="truncate font-semibold text-foreground">{breed.name}</p>

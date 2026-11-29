@@ -794,9 +794,22 @@ model BreedSighting {
   seenOn    DateTime @db.Date
   place     String?
   note      String?
+  /// Your own photo of it (optional, one per sighting); the newest one replaces the stock photo on the grid.
+  photo     SightingPhoto?
   createdAt DateTime @default(now())
 
   @@index([breed])
+}
+
+/// A sighting's photo bytes, in their own table so sighting queries never load them (like StickerPhoto).
+/// Points at its sighting (cascade), so deleting a sighting drops its photo; a replaced photo is a new row.
+model SightingPhoto {
+  id         String        @id @default(cuid())
+  sightingId String        @unique
+  sighting   BreedSighting @relation(fields: [sightingId], references: [id], onDelete: Cascade)
+  data       Bytes
+  mime       String
+  createdAt  DateTime      @default(now())
 }
 
 /// The weekly review's "win of the week": one line per week, keyed by that week's Monday.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Sheep } from "@/components/icons/Sheep";
-import { breedPhoto, USE_LABELS, type Breed, type BreedUse } from "@/lib/breeds/breeds";
+import { breedPhoto, sightingPhotoUrl, USE_LABELS, type Breed, type BreedUse } from "@/lib/breeds/breeds";
 
 type Filter = "all" | "spotted" | "not-yet" | BreedUse;
 
@@ -15,7 +15,16 @@ const FILTERS: { id: Filter; label: string }[] = [
 ];
 
 /** Every breed as a photo card, narrowed by search and one chip; spotted ones carry a green sheep. */
-export function BreedGrid({ breeds, spotted }: { breeds: Breed[]; spotted: string[] }) {
+export function BreedGrid({
+  breeds,
+  spotted,
+  ownPhotos,
+}: {
+  breeds: Breed[];
+  spotted: string[];
+  /** Breed slug → your newest photo of it, shown instead of the stock photo. */
+  ownPhotos: Record<string, string>;
+}) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const seen = new Set(spotted);
@@ -65,7 +74,13 @@ export function BreedGrid({ breeds, spotted }: { breeds: Breed[]; spotted: strin
               <Link href={`/breeds/${b.slug}`} className="tap block overflow-hidden rounded-2xl border border-border bg-surface hover:border-primary">
                 <div className="relative aspect-[4/3] bg-surface-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small local photos, already sized */}
-                  <img src={breedPhoto(b.slug)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <img
+                    src={ownPhotos[b.slug] ? sightingPhotoUrl(ownPhotos[b.slug]) : breedPhoto(b.slug)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                   {seen.has(b.slug) && (
                     <span className="absolute top-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-surface text-primary shadow-sm">
                       <Sheep size={22} decorative />

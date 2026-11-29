@@ -7,7 +7,7 @@ import { THEME } from "@/lib/theme";
  * Device and login bookkeeping, not data anyone logged, plus the wardrobe photos
  * (megabytes of bytes as JSON; they stay in the weekly database backups).
  */
-const EXCLUDED = new Set<Prisma.ModelName>(["LoginThrottle", "PushSent", "PushSubscription", "ClothingPhoto", "StickerPhoto"]);
+const EXCLUDED = new Set<Prisma.ModelName>(["LoginThrottle", "PushSent", "PushSubscription", "ClothingPhoto", "StickerPhoto", "SightingPhoto"]);
 
 type Delegate = { findMany(args?: { orderBy: Record<string, "asc"> }): Promise<unknown[]> };
 

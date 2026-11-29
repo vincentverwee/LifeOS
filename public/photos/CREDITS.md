@@ -96,3 +96,18 @@ From [Wikimedia Commons](https://commons.wikimedia.org), each under its own lice
 | breeds/dorper.jpg | Dorper | Attiewestraad | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Dorper_ram_in_the_Kalahari_-_South_Africa_.jpg |
 | breeds/corriedale.jpg | Corriedale | Bob Nichols (edit: Coycan) | Public domain | https://commons.wikimedia.org/wiki/File:Corriedale_sheep.JPG |
 | breeds/mouflon.jpg | Mouflon | Charles J. Sharp | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Cyprus_mouflon_(Ovis_gmelini_ophion).jpg |
+| breeds/heidschnucke.jpg | Heidschnucke | Quartl | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Graue_geh%C3%B6rnte_Heidschnucke_qtl1.jpg |
+| breeds/bentheimer-landschaf.jpg | Bentheim sheep | Erich Ferdinand from germany | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Bentheimer_Landschaf_portrait.jpg |
+| breeds/rhon.jpg | Rhön sheep | Grand-Duc | CC BY-SA 3.0 de | https://commons.wikimedia.org/wiki/File:Rh%C3%B6nschaf-Weidberg_bei_Kaltenwestheim_HBP-2019-04-28.jpg |
+| breeds/coburger-fuchsschaf.jpg | Coburg fox sheep | ireas | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2014-12-30_2144_Coburger_Fuchsschaf.jpg |
+| breeds/skudde.jpg | Skudde | Lotse | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Museumsdorf_D%C3%BCppel_(2012)_1148-1028-(120).jpg |
+| breeds/brillenschaf.jpg | Carinthian spectacled sheep | Naturpuur | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:K%C3%A4rntner_Brillenschaft_und_L%C3%A4mmchen.jpg |
+| breeds/steinschaf.jpg | Tyrolean stone sheep | Dguendel | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Wien-Sch%C3%B6nbrunn,_Zoo,_der_Haidachhof,_Stall,_Tiroler_Steinschaf.JPG |
+| breeds/engadine.jpg | Engadine sheep | Christian Gazzarin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Engadinerschaf_mit_L%C3%A4mmern,_St._Gallen_(Schweiz).jpg |
+| breeds/bergamasca.jpg | Bergamasca | Томасина | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Bergamasca_Sheep_in_Bulgaria_02.jpg |
+| breeds/blackhead-persian.jpg | Blackhead Persian | shi zhao from beijing, china | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Sheep_in_Pretoria_SA.jpg |
+| breeds/cameroon.jpg | Cameroon sheep | AnRo0002 | CC0 | https://commons.wikimedia.org/wiki/File:20150603Schafe_Hockenheim.jpg |
+| breeds/gulf-coast-native.jpg | Gulf Coast Native | Jenny from Tallahassee, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Gulf_Coast_native_sheep_close-up.jpg |
+| breeds/argali.jpg | Argali | James Eaton | CC0 | https://commons.wikimedia.org/wiki/File:Ovis_ammon_350434313.jpg |
+| breeds/urial.jpg | Urial | Saeed Davari | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Parvand_wildlife_refuge_of_Sabzevar_001.jpg |
+| breeds/bighorn.jpg | Bighorn sheep | YellowstoneNPS | Public domain | https://commons.wikimedia.org/wiki/File:Bighorn_sheep_grazing_in_Gardiner,_Montana_(53515677710).jpg |
