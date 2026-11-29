@@ -30,7 +30,7 @@ import { THEME } from "@/lib/theme";
 import { getInvestGlance } from "@/lib/data/invest";
 import { TrendLine } from "@/components/invest/TrendLine";
 import { getBreedsGlance } from "@/lib/data/breeds";
-import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
+import { BREEDS, BREEDS_BY_SLUG, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -578,24 +578,28 @@ async function InvestTileBody({ todayKey }: { todayKey: string }) {
   );
 }
 
-/** Today's breed with its photo, and how many you've spotted. */
+/** How many breeds you've spotted (the headline, like the other tiles), your last sighting, and today's breed. */
 async function BreedsTileBody({ todayKey }: { todayKey: string }) {
-  const { spotted, ownPhotos } = await getBreedsGlance();
+  const { spotted, ownPhotos, latest } = await getBreedsGlance();
   const breed = breedOfDay(todayKey);
   const own = ownPhotos.get(breed.slug);
+  const lastName = latest && BREEDS_BY_SLUG.get(latest.breed)?.name;
   return (
     <>
-      <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small local photo */}
-        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
-        <div className="min-w-0">
-          <p className="text-[13px] text-ink-muted">Breed of the day</p>
-          <p className="truncate font-semibold text-foreground">{breed.name}</p>
-          <p className="truncate text-[13px] text-ink-muted">{breed.origin}</p>
-        </div>
-      </div>
-      <p className="mt-auto pt-3 text-sm text-ink-muted">
-        {spotted.size} of {BREEDS.length} spotted{spotted.has(breed.slug) && " · this one too"}
+      <p className="text-[clamp(22px,18cqw,34px)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums text-foreground">
+        {spotted.size} <span className="text-[15px] font-medium tracking-normal text-ink-muted">of {BREEDS.length} spotted</span>
+      </p>
+      <p className="truncate text-sm text-ink-muted">
+        {latest && lastName ? `Last spotted · ${lastName} · ${describeSince(latest.seenOn, todayKey).toLowerCase()}` : "Spot your first one"}
+      </p>
+      <p className="mt-3 flex items-center gap-2 border-t border-border pt-2.5 text-[13px] text-foreground">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a tiny local photo */}
+        <img src={own ? sightingPhotoUrl(own) : breedPhoto(breed.slug)} alt="" loading="lazy" decoding="async" className="h-5 w-5 shrink-0 rounded-full object-cover" />
+        <span className="truncate">
+          <span className="text-ink-muted">Breed of the day · </span>
+          {breed.name}
+          {spotted.has(breed.slug) && <span className="text-ink-muted"> · spotted</span>}
+        </span>
       </p>
     </>
   );
