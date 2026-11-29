@@ -71,7 +71,7 @@ export function BreedGrid({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {shown.map((b) => (
             <li key={b.slug}>
-              <Link href={`/breeds/${b.slug}`} className="tap block overflow-hidden rounded-2xl border border-border bg-surface hover:border-primary">
+              <Link href={`/sheep/${b.slug}`} className="tap block overflow-hidden rounded-2xl border border-border bg-surface hover:border-primary">
                 <div className="relative aspect-[4/3] bg-surface-muted">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small local photos, already sized */}
                   <img

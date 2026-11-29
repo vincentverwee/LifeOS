@@ -8,7 +8,7 @@ import { getBreedSightings } from "@/lib/data/breeds";
 import { getTodayKey } from "@/lib/today";
 import { THEME } from "@/lib/theme";
 
-export default async function BreedPage({ params }: PageProps<"/breeds/[slug]">) {
+export default async function BreedPage({ params }: PageProps<"/sheep/[slug]">) {
   const { slug } = await params;
   const breed = BREEDS_BY_SLUG.get(slug);
   if (!breed || THEME === "cat") notFound();
@@ -18,7 +18,7 @@ export default async function BreedPage({ params }: PageProps<"/breeds/[slug]">)
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        back={{ href: "/breeds", label: "Breeds" }}
+        back={{ href: "/sheep", label: "Sheep" }}
         title={breed.name}
         subtitle={`${breed.origin} · ${USE_LABELS[breed.use]}`}
       />

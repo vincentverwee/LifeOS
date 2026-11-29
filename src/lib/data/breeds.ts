@@ -2,7 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { dayKey } from "@/lib/format";
-import { BREEDS_BY_SLUG } from "@/lib/breeds/breeds";
+import { BREEDS, BREEDS_BY_SLUG } from "@/lib/breeds/breeds";
+import { knownCount, quizQueue, type QuizCard } from "@/lib/breeds/quiz";
 
 export type SightingRow = {
   id: string;
@@ -54,4 +55,20 @@ export const getBreedsGlance = cache(async () => {
     prisma.breedSighting.findFirst({ orderBy: [{ seenOn: "desc" }, { createdAt: "desc" }], select: SELECT }),
   ]);
   return { spotted, ownPhotos, latest: latest && toRow(latest) };
+});
+
+// New quiz breeds come in this order: 37 steps through the country-grouped list, so a day's new ones are mixed.
+const QUIZ_ORDER = BREEDS.map((_, i) => BREEDS[(i * 37) % BREEDS.length].slug);
+
+/** Today's quiz queue and how many breeds you know (box 3+); cached so the tile and /sheep share one read. */
+export const getQuiz = cache(async (todayKey: string) => {
+  const rows = await prisma.breedQuizCard.findMany({ select: { breed: true, box: true, dueOn: true, firstOn: true } });
+  const cards: QuizCard[] = rows.filter(known).map((r) => ({ ...r, dueOn: dayKey(r.dueOn), firstOn: dayKey(r.firstOn) }));
+  return { queue: quizQueue(QUIZ_ORDER, cards, todayKey), known: knownCount(cards) };
+});
+
+/** The months ("YYYY-MM") of `year` whose calendar sight you've seen. */
+export const getSeenMonths = cache(async (year: string): Promise<Set<string>> => {
+  const rows = await prisma.sheepSeasonSight.findMany({ where: { month: { startsWith: `${year}-` } }, select: { month: true } });
+  return new Set(rows.map((r) => r.month));
 });

@@ -22,7 +22,7 @@ const NAMES: Record<MascotKind, string> = {
   recipes: "Recipes",
   workouts: "Workouts",
   invest: "Investments",
-  breeds: "Sheep breeds",
+  breeds: "Sheep",
 };
 
 // The theme tokens copied from globals.css, so both animals show in both modes

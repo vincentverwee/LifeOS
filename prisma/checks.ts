@@ -224,6 +224,24 @@ export const CHECKS: Check[] = [
     label: "Week reviews with an empty or too long win, or not on a Monday",
     fix: "Fix those week reviews first.",
   },
+  // The breed quiz: Leitner box 0–5, counts never negative.
+  {
+    name: "breed_quiz_card",
+    table: "BreedQuizCard",
+    check: `("box" BETWEEN 0 AND 5 AND "right" >= 0 AND "wrong" >= 0)`,
+    columns: 'breed, box, "right", "wrong"', // right is a reserved word in Postgres
+    label: "Breed quiz cards with a bad box or a negative count",
+    fix: "Fix those quiz cards first.",
+  },
+  // A seen sheep-calendar sight is keyed by its month, "YYYY-MM".
+  {
+    name: "sheep_season_sight",
+    table: "SheepSeasonSight",
+    check: `("month" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$')`,
+    columns: "month",
+    label: "Sheep calendar sights with a bad month",
+    fix: "Fix those sights first.",
+  },
   // A workout activity is cardio, a sport or bodyweight.
   {
     name: "workout_activity",
