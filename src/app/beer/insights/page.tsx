@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PeriodStepper } from "@/components/ui/PeriodStepper";
 import { getTodayKey } from "@/lib/today";
 import { getBeerVisits } from "@/lib/data/beer";
 import { pricesByMonth, totals } from "@/lib/beer/stats";
@@ -72,6 +73,9 @@ export default async function BeerInsightsPage(props: PageProps<"/beer/insights"
   const current = monthOf(todayKey);
   const month =
     typeof requested === "string" && MONTH.test(requested) && requested >= first && requested <= current ? requested : current;
+  // Every month from the first beer up to now, for the stepper (newest first).
+  let monthsBack = 0;
+  while (shiftMonth(current, -monthsBack) > first) monthsBack++;
   const href = (m: string) => (m === current ? "/beer/insights" : `/beer/insights?month=${m}`);
 
   const monthVisits = inMonth(visits, month);
@@ -113,23 +117,15 @@ export default async function BeerInsightsPage(props: PageProps<"/beer/insights"
         title="Insights"
         back={{ href: "/beer", label: "Beer" }}
         action={
-        <nav aria-label="Month" className="flex items-center">
-          {month > first ? (
-            <Link href={href(shiftMonth(month, -1))} aria-label="Previous month" className="btn btn-ghost flex h-11 w-11 text-lg">
-              ‹
-            </Link>
-          ) : (
-            <span className="h-11 w-11" />
-          )}
-          <span className="min-w-28 text-center text-sm font-medium text-foreground">{monthTitle.format(toDate(month))}</span>
-          {month < current ? (
-            <Link href={href(shiftMonth(month, 1))} aria-label="Next month" className="btn btn-ghost flex h-11 w-11 text-lg">
-              ›
-            </Link>
-          ) : (
-            <span className="h-11 w-11" />
-          )}
-        </nav>
+          <PeriodStepper
+            param="month"
+            noun="month"
+            value={month}
+            options={Array.from({ length: monthsBack + 1 }, (_, n) => {
+              const m = shiftMonth(current, -n);
+              return { value: m, label: monthTitle.format(toDate(m)) };
+            })}
+          />
         }
       />
 
