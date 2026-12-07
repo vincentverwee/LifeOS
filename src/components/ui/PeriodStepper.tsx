@@ -75,7 +75,7 @@ export function PeriodStepper({
                     <span className="block truncate text-foreground">{o.label}</span>
                     {o.hint && <span className="block truncate text-xs text-ink-muted">{o.hint}</span>}
                   </span>
-                  {active && <Sheep size={24} decorative />}
+                  {active && <Sheep size={24} decorative className="shrink-0 text-primary" />}
                 </Link>
               </li>
             );
