@@ -47,3 +47,7 @@ next-env.d.ts
 
 # Personal budget spreadsheets (financial data, never commit)
 /ExcelContextFiles/
+
+# Understand-Anything knowledge graph (local only)
+.ua/
+.understand-anything/
