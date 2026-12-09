@@ -5,7 +5,7 @@ import { matchKey } from "@/lib/crates/usb";
 
 /**
  * Look-up while typing (Discogs only with `DISCOGS_TOKEN`; repeats cached for a day):
- * - `?artist=&title=` (track form): your USB, Discogs releases with that track, your own track with the same name.
+ * - `?artist=&title=` (track form): your USB, Discogs releases with that track, your own track with the same name (`&discogs=0` skips Discogs).
  * - `?kind=vinyl&artist=&title=` (vinyl form): Discogs releases with that record title only.
  * - `?q=` (Crates search): your USB only.
  */
@@ -24,7 +24,7 @@ export async function GET(request: Request): Promise<Response> {
   const key = artist && title ? matchKey(artist, title) : "";
   const [usb, discogs, keys] = await Promise.all([
     searchUsb(q, key),
-    artist || title ? searchReleases({ artist, track: title }) : [],
+    (artist || title) && params.get("discogs") !== "0" ? searchReleases({ artist, track: title }) : [],
     key ? getTrackKeys() : null,
   ]);
   return Response.json({ usb, discogs, mine: (key && keys?.get(key)) || null });

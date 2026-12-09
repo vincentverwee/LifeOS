@@ -105,6 +105,7 @@ export function TrackForm({
         title={title}
         trackId={track?.id}
         showResults={typed}
+        discogsOnTap={!!crateId}
         onUsb={(u) => {
           if (u.artist) setArtist(u.artist);
           setTitle(u.title);

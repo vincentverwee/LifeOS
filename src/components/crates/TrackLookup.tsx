@@ -43,6 +43,7 @@ export function TrackLookup({
   showResults,
   onUsb,
   onDiscogs,
+  discogsOnTap = false,
 }: {
   artist: string;
   title: string;
@@ -51,8 +52,11 @@ export function TrackLookup({
   showResults: boolean;
   onUsb: (u: UsbRow) => void;
   onDiscogs: (d: DiscogsHit) => void;
+  /** Adding into a crate: the track is on the USB or wanted, so Discogs is only asked after "Search Discogs". */
+  discogsOnTap?: boolean;
 }) {
-  const data = useLookup({ artist, title });
+  const [askDiscogs, setAskDiscogs] = useState(!discogsOnTap);
+  const data = useLookup(askDiscogs ? { artist, title } : { artist, title, discogs: "0" });
   const key = artist.trim() && title.trim() ? matchKey(artist, title) : "";
   const onUsbNow = key ? data?.usb.find((u) => u.matchKey === key) : undefined;
   const mine = data?.mine && data.mine !== trackId ? data.mine : null;
@@ -117,6 +121,11 @@ export function TrackLookup({
             </li>
           ))}
         </ul>
+      )}
+      {!askDiscogs && showResults && (artist + title).trim().length >= 3 && (
+        <button type="button" onClick={() => setAskDiscogs(true)} className="btn btn-ghost min-h-11 self-start px-2 text-sm">
+          Search Discogs
+        </button>
       )}
     </div>
   );
