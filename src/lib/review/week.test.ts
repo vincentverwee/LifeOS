@@ -235,7 +235,7 @@ describe("crates card", () => {
       "sheep"
     );
     const card = cards.find((c) => c.key === "crates")!;
-    expect(card.speaker).toBe("DJ Baa-ah");
+    expect(card.speaker).toBe("DJ VYNNY");
     expect(card.list).toContain("Played Friday");
   });
 });
