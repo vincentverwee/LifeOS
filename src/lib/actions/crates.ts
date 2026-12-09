@@ -204,6 +204,13 @@ export async function saveTrack(_prev: CratesFormState, fd: FormData): Promise<C
   redirect(crateId ? `/crates/${crateId}` : `/crates/tracks/${track.id}`);
 }
 
+/** "I have it" (or back to wanted) for a digital track the USB match misses. */
+export async function setHasFile(id: string, hasFile: boolean): Promise<void> {
+  await requireAuth();
+  await prisma.crateTrack.updateMany({ where: { id, vinylId: null }, data: { hasFile } });
+  revalidate();
+}
+
 /** Leaves every crate and set it was in. */
 export async function deleteTrack(fd: FormData): Promise<void> {
   await requireAuth();

@@ -17,7 +17,7 @@ const keyRank = (k: string | null) => {
 };
 
 /** A crate's tracks: your order (move up/down), or sorted by BPM or key; per-crate notes; add tracks you already have. */
-export function CrateTracks({ crateId, items, allTracks }: { crateId: string; items: Item[]; allTracks: TrackRow[] }) {
+export function CrateTracks({ crateId, items, allTracks, wanted }: { crateId: string; items: Item[]; allTracks: TrackRow[]; wanted: string[] }) {
   const [list, setList] = useOptimistic(items);
   const [sort, setSort] = useState<Sort>("order");
   const [editing, setEditing] = useState<string | null>(null);
@@ -99,7 +99,7 @@ export function CrateTracks({ crateId, items, allTracks }: { crateId: string; it
           {shown.map((item, i) => (
             <li key={item.track.id} className="flex flex-col">
               <div className="flex items-center">
-                <TrackLink track={item.track} sub={item.note ?? undefined} />
+                <TrackLink track={item.track} sub={[wanted.includes(item.track.id) && "Wanted", item.note].filter(Boolean).join(" · ") || undefined} />
                 <div className="flex shrink-0 items-center pr-1">
                   <button
                     type="button"

@@ -1094,6 +1094,9 @@ model CrateTrack {
   vinylId    String?
   vinyl      Vinyl?       @relation(fields: [vinylId], references: [id], onDelete: Cascade)
   side       String?
+  /// "I have it": a digital track counts as yours though no USB file matches it. Otherwise a
+  /// digital track without a USB match (`matchKey`) is wanted (/crates/wanted); never stored.
+  hasFile    Boolean      @default(false)
   createdAt  DateTime     @default(now())
   crates     CrateItem[]
   sets       DjSetTrack[]

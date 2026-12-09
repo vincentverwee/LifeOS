@@ -104,6 +104,15 @@ export async function getTrackKeys(): Promise<Map<string, string>> {
   return new Map(rows.map((t) => [matchKey(t.artist, t.title), t.id]));
 }
 
+/** Wanted tracks, newest first: digital, not marked "I have it", and no USB file with the same matchKey. */
+export async function getWantedTracks(): Promise<TrackRow[]> {
+  const rows = await prisma.crateTrack.findMany({ where: { vinylId: null, hasFile: false }, orderBy: { createdAt: "desc" }, select: TRACK });
+  const keys = rows.map((t) => matchKey(t.artist, t.title));
+  const onUsb = await prisma.usbTrack.findMany({ where: { matchKey: { in: keys } }, distinct: ["matchKey"], select: { matchKey: true } });
+  const found = new Set(onUsb.map((u) => u.matchKey));
+  return rows.filter((_, i) => !found.has(keys[i]));
+}
+
 /** Genre suggestions: the USB folders in order, then any others you typed. */
 export async function getGenreNames(): Promise<string[]> {
   const [usb, mine] = await Promise.all([

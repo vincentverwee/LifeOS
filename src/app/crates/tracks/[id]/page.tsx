@@ -8,6 +8,7 @@ import { formatDate } from "@/lib/format";
 import { FundDot } from "@/components/invest/FundDot";
 import { TrackLink, trackMeta } from "@/components/crates/ui";
 import { usbLine } from "@/lib/crates/usb";
+import { setHasFile } from "@/lib/actions/crates";
 
 const ENERGY = ["", "Chill", "Warm", "Groovy", "Driving", "Peak"];
 
@@ -39,7 +40,16 @@ export default async function TrackPage({ params }: PageProps<"/crates/tracks/[i
             Side {track.side} of {track.vinyl.title} →
           </Link>
         )}
-        <p className="text-ink-muted">{usb ? `✓ On your USB · ${usbLine(usb)}` : "Not on your USB"}</p>
+        {usb ? (
+          <p className="text-ink-muted">✓ On your USB · {usbLine(usb)}</p>
+        ) : track.vinylId ? null : (
+          <form action={setHasFile.bind(null, track.id, !track.hasFile)} className="flex flex-wrap items-center gap-2">
+            <span className="text-ink-muted">{track.hasFile ? "✓ You have it (not matched on your USB)" : "Wanted · not on your USB"}</span>
+            <button type="submit" className="btn btn-ghost min-h-11 px-2 text-sm underline">
+              {track.hasFile ? "Back to wanted" : "I have it"}
+            </button>
+          </form>
+        )}
         {track.catalogNo && <p className="text-ink-muted">Cat. no. {track.catalogNo}</p>}
         {track.energy && (
           <p className="text-ink-muted">
