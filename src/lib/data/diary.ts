@@ -65,6 +65,8 @@ export type Memory = {
   recipes: MemoryLink[];
   /** Finished workouts that day; `name` is the headline ("Running 5,2 km"). */
   workouts: MemoryLink[];
+  /** DJ sets played that day; `name` = "Set · venue". */
+  sets: MemoryLink[];
 };
 
 /**
@@ -80,7 +82,7 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
   const first = keys[keys.length - 1];
   const last = keys[0];
 
-  const [entries, beers, study, wears, myRecipes, savedRecipes, trips, workouts] = await Promise.all([
+  const [entries, beers, study, wears, myRecipes, savedRecipes, trips, workouts, djSets] = await Promise.all([
     prisma.diaryEntry.findMany({ where: { date: { in: dates } }, select: ROW_SELECT }),
     prisma.expense.findMany({
       where: { date: { in: dates }, category: { pintPrice: { not: null } } },
@@ -123,6 +125,7 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
       orderBy: { startedAt: "asc" },
       select: { id: true, date: true, durationMin: true, distanceKm: true, activity: { select: { name: true } } },
     }),
+    prisma.djSet.findMany({ where: { playedOn: { in: dates } }, select: { id: true, name: true, venue: true, playedOn: true } }),
   ]);
 
   return years.flatMap((year): Memory[] => {
@@ -175,6 +178,10 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
         href: `/workouts/${w.id}`,
       }));
 
+    const yearSets = djSets
+      .filter((s) => inYear(s.playedOn))
+      .map((s) => ({ id: s.id, name: s.venue ? `${s.name} · ${s.venue}` : s.name, href: `/crates/sets/${s.id}` }));
+
     if (
       !entry &&
       !beer &&
@@ -182,7 +189,8 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
       outfits.length === 0 &&
       recipes.length === 0 &&
       yearTrips.length === 0 &&
-      yearWorkouts.length === 0
+      yearWorkouts.length === 0 &&
+      yearSets.length === 0
     )
       return [];
     return [
@@ -196,6 +204,7 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
         outfits,
         recipes,
         workouts: yearWorkouts,
+        sets: yearSets,
       },
     ];
   });
@@ -211,6 +220,7 @@ export function memoryHeadline(m: Memory): string {
     return m.beer.pints > 0 ? `${m.beer.pints} ${m.beer.pints === 1 ? "pint" : "pints"}${where}` : `A beer${where}`;
   }
   if (m.workouts[0]) return m.workouts[0].name;
+  if (m.sets[0]) return `Played ${m.sets[0].name}`;
   if (m.study) return m.study.dayOff ? "A day off studying" : `Studied ${m.study.hours.toLocaleString("nl-BE", { maximumFractionDigits: 2 })} h`;
   if (m.outfits[0]) return `Wore ${m.outfits[0].name}`;
   if (m.recipes[0]) return `Made ${m.recipes[0].name}`;

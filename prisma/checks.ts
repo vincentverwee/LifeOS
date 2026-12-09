@@ -360,6 +360,79 @@ export const CHECKS: Check[] = [
     label: "Savings balances below 0",
     fix: "Fix those balances first.",
   },
+  // Crates: a track's numbers stay in range and its key is Camelot ("1A"–"12B").
+  {
+    name: "crate_track",
+    table: "CrateTrack",
+    check: `(
+      char_length(btrim("artist")) BETWEEN 1 AND 120 AND char_length(btrim("title")) BETWEEN 1 AND 160
+      AND "format" IN ('vinyl', 'digital', 'both')
+      AND ("year" IS NULL OR "year" BETWEEN 1900 AND 2100)
+      AND ("bpm" IS NULL OR "bpm" BETWEEN 40 AND 250)
+      AND ("energy" IS NULL OR "energy" BETWEEN 1 AND 5)
+      AND ("musicalKey" IS NULL OR "musicalKey" ~ '^([1-9]|1[0-2])[AB]$')
+      AND ("link" IS NULL OR "link" ~ '^https?://')
+    )`,
+    columns: "id, artist, title",
+    label: "Crate tracks with a bad name, key, BPM, year, energy, format or link",
+    fix: "Fix those tracks first.",
+  },
+  {
+    name: "crate_valid",
+    table: "Crate",
+    check: `(char_length(btrim("name")) BETWEEN 1 AND 60)`,
+    columns: "id, name",
+    label: "Crates with an empty or too long name",
+    fix: "Rename those crates first.",
+  },
+  {
+    name: "want_item",
+    table: "WantItem",
+    check: `(
+      char_length(btrim("artist")) BETWEEN 1 AND 120 AND char_length(btrim("title")) BETWEEN 1 AND 160
+      AND ("price" IS NULL OR "price" >= 0)
+      AND ("link" IS NULL OR "link" ~ '^https?://')
+      AND ("expenseId" IS NULL OR "boughtOn" IS NOT NULL)
+    )`,
+    columns: "id, artist, title",
+    label: "Wantlist records with a bad name, price or link",
+    fix: "Fix those records first.",
+  },
+  {
+    name: "dj_set",
+    table: "DjSet",
+    check: `(char_length(btrim("name")) BETWEEN 1 AND 80)`,
+    columns: "id, name",
+    label: "Sets with an empty or too long name",
+    fix: "Rename those sets first.",
+  },
+  {
+    name: "acid_pattern",
+    table: "AcidPattern",
+    check: `(
+      char_length(btrim("name")) BETWEEN 1 AND 60
+      AND "bpm" BETWEEN 60 AND 200 AND "length" BETWEEN 1 AND 16
+      AND "wave" IN ('saw', 'square')
+      AND "cutoff" BETWEEN 0 AND 100 AND "resonance" BETWEEN 0 AND 100 AND "envMod" BETWEEN 0 AND 100
+      AND "decay" BETWEEN 0 AND 100 AND "accent" BETWEEN 0 AND 100 AND "swing" BETWEEN 0 AND 100
+      AND "root" BETWEEN 0 AND 11 AND "scale" IN ('minor', 'phrygian', 'dorian', 'blues', 'chromatic')
+      AND jsonb_typeof("steps") = 'array'
+    )`,
+    columns: "id, name",
+    label: "303 patterns with a setting out of range",
+    fix: "Fix those patterns first.",
+  },
+  {
+    name: "acid_training_round",
+    table: "AcidTrainingRound",
+    check: `(
+      (("mode" = 'notes' AND "level" BETWEEN 1 AND 4) OR ("mode" = 'sound' AND "level" BETWEEN 1 AND 2))
+      AND "total" >= 1 AND "correct" BETWEEN 0 AND "total"
+    )`,
+    columns: "id, mode, level",
+    label: "Ear-training rounds with a bad mode, level or score",
+    fix: "Delete those rounds first.",
+  },
 ];
 
 /** Public tables without RLS, and those the Supabase API roles still hold grants on. */

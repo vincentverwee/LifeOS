@@ -23,6 +23,7 @@ const NAMES: Record<MascotKind, string> = {
   workouts: "Workouts",
   invest: "Investments",
   breeds: "Sheep",
+  crates: "Crates",
 };
 
 // The theme tokens copied from globals.css, so both animals show in both modes
@@ -94,6 +95,11 @@ const SAMPLES: Record<Exclude<MascotKind, "plain">, MoodInput[]> = {
     { kind: "breeds", spotted: 12, total: 86, lastOn: "2026-11-05" },
     { kind: "breeds", spotted: 13, total: 86, lastOn: SAMPLE_TODAY },
     { kind: "breeds", spotted: 0, total: 86, lastOn: null },
+  ],
+  crates: [
+    { kind: "crates", tracks: 40, lastAddedOn: SAMPLE_TODAY },
+    { kind: "crates", tracks: 40, lastAddedOn: "2026-10-01" },
+    { kind: "crates", tracks: 0, lastAddedOn: null },
   ],
 };
 

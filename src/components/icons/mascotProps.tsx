@@ -22,7 +22,8 @@ export type MascotKind =
   | "recipes"
   | "workouts"
   | "invest"
-  | "breeds";
+  | "breeds"
+  | "crates";
 
 export const MASCOT_KINDS: MascotKind[] = [
   "plain",
@@ -38,6 +39,7 @@ export const MASCOT_KINDS: MascotKind[] = [
   "workouts",
   "invest",
   "breeds",
+  "crates",
 ];
 
 const O = "currentColor";
@@ -350,6 +352,27 @@ function ChartCard() {
 }
 
 /** A prize rosette: frilled disc with two ribbon tails, for the breed show judge. */
+function Headphones() {
+  return (
+    <>
+      <path d="M-21 12 Q-23 -9 0 -9 Q23 -9 21 12" fill="none" stroke={O} strokeWidth="6" strokeLinecap="round" />
+      <path d="M-21 12 Q-23 -9 0 -9 Q23 -9 21 12" fill="none" stroke={W} strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="-27" y="9" width="10" height="15" rx="4" fill={O} stroke={W} strokeWidth="1.4" />
+      <rect x="17" y="9" width="10" height="15" rx="4" fill={O} stroke={W} strokeWidth="1.4" />
+    </>
+  );
+}
+function Vinyl() {
+  return (
+    <>
+      <circle r="13" fill={O} stroke={W} strokeWidth="1.4" />
+      <circle r="9.5" fill="none" stroke={W} strokeWidth="0.8" opacity="0.6" />
+      <circle r="6.5" fill="none" stroke={W} strokeWidth="0.8" opacity="0.6" />
+      <circle r="3.6" fill={W} />
+      <circle r="1" fill={O} />
+    </>
+  );
+}
 function Rosette() {
   return (
     <>
@@ -402,6 +425,17 @@ export function MascotProp({ kind, animal }: { kind: MascotKind; animal: MascotA
           <Glasses a={a} />
           <At p={a.top}>
             <Mortarboard />
+          </At>
+        </>
+      );
+    case "crates":
+      return (
+        <>
+          <At p={a.top}>
+            <Headphones />
+          </At>
+          <At p={nudge(a.front, 1, 2)} rotate={-10}>
+            <Vinyl />
           </At>
         </>
       );

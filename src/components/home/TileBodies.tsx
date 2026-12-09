@@ -35,6 +35,7 @@ import { BookOpen } from "lucide-react";
 import { BREEDS, breedOfDay, breedPhoto, sightingPhotoUrl } from "@/lib/breeds/breeds";
 import { seasonOf } from "@/lib/breeds/calendar";
 import { parseHomeTiles } from "@/lib/homeTiles";
+import { getCratesGlance } from "@/lib/data/crates";
 
 /*
  * The Home tiles: each section's card body (async server components reading
@@ -555,6 +556,28 @@ async function WardrobeTileBody() {
   );
 }
 
+async function CratesTileBody() {
+  const c = await getCratesGlance();
+  if (c.tracks === 0 && c.wanted === 0) return <p className="text-sm text-ink-muted">Crates, sets, a wantlist and a 303</p>;
+  return (
+    <>
+      <p className="text-[clamp(22px,18cqw,34px)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums text-foreground">
+        {c.tracks} <span className="text-[15px] font-medium tracking-normal text-ink-muted">{c.tracks === 1 ? "track" : "tracks"}</span>
+      </p>
+      <p className="text-sm text-ink-muted">
+        {c.crates} {c.crates === 1 ? "crate" : "crates"}
+        {c.wanted > 0 && ` · ${c.wanted} on the wantlist`}
+      </p>
+      {c.newest && (
+        <p className="mt-3 truncate border-t border-border pt-2.5 text-[13px] text-foreground">
+          <span className="text-ink-muted">Newest · </span>
+          {c.newest}
+        </p>
+      )}
+    </>
+  );
+}
+
 /** Within ± this share a month counts as "steady" on the Investments tile. */
 const INVEST_STEADY_PCT = 0.005;
 
@@ -728,6 +751,12 @@ export const HOME_SECTIONS: HomeSection[] = [
     name: "Sheep",
     href: "/sheep",
     render: (t) => <BreedsTileBody todayKey={t} />,
+  },
+  {
+    kind: "crates",
+    name: "Crates",
+    href: "/crates",
+    render: () => <CratesTileBody />,
   },
 ];
 

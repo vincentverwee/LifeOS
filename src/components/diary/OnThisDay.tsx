@@ -87,6 +87,11 @@ function MemoryCard({ memory: m }: { memory: Memory }) {
             {w.name}
           </Line>
         ))}
+        {m.sets.map((s) => (
+          <Line key={s.id} icon="🎧" href={s.href}>
+            Played {s.name}
+          </Line>
+        ))}
         {m.outfits.map((o) => (
           <Line key={o.id} icon="👕" href={o.href}>
             Wore {o.name}

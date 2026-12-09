@@ -156,3 +156,12 @@ describe("breeds", () => {
     expect(moodFor(b(12, "2026-10-01"), "J", TODAY, NOON).line).toContain("12 of 70");
   });
 });
+
+describe("crates", () => {
+  const c = (tracks: number, lastAddedOn: string | null): MoodInput => ({ kind: "crates", tracks, lastAddedOn });
+  it("grins at something new this week, digs otherwise", () => {
+    expect(mood(c(10, TODAY))).toBe("happy");
+    expect(mood(c(10, "2026-01-01"))).toBe("default");
+    expect(moodFor(c(0, null), "DJ", TODAY, NOON).line).toContain("first record");
+  });
+});

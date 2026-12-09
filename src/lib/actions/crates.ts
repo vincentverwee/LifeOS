@@ -1,0 +1,409 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAuth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { knownError } from "@/lib/prismaErrors";
+import { parseAmount, parseDateKey } from "@/lib/format";
+import { getTodayKey, readPastDate } from "@/lib/today";
+import { isCategoryColorSlot } from "@/lib/categoryPalette";
+import { normalizeKey } from "@/lib/crates/mix";
+import { parsePattern } from "@/lib/crates/acid";
+import { MAX_LEVEL, type TrainingMode } from "@/lib/crates/training";
+import { ACID_LESSONS_BY_ID } from "@/lib/crates/acidLessons";
+import { monthFor } from "@/lib/data/ensureMonth";
+import { createExpense, deleteExpense } from "@/lib/actions/expenses";
+
+export type CratesFormState = { ok: false; error: string } | null;
+export type CratesResult = { ok: true } | { ok: false; error: string };
+export type WantFormState = { ok: true; at: number } | { ok: false; error: string } | null;
+
+const MAX_NOTES = 2000;
+
+function revalidate() {
+  revalidatePath("/"); // Home tile
+  revalidatePath("/crates", "layout");
+}
+
+const text = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "").trim().slice(0, max) || null;
+
+function readLink(fd: FormData): string | null | { error: string } {
+  const link = text(fd, "link", 2000);
+  if (link && !/^https?:\/\/\S+$/i.test(link)) return { error: "Links start with http:// or https://." };
+  return link;
+}
+
+// ── Crates ──
+
+export async function saveCrate(_prev: CratesFormState, fd: FormData): Promise<CratesFormState> {
+  await requireAuth();
+  const id = text(fd, "id", 40);
+  const name = text(fd, "name", 60);
+  if (!name) return { ok: false, error: "Give the crate a name." };
+  const color = String(fd.get("color") ?? "blue");
+  const data = {
+    name,
+    description: text(fd, "description", 200),
+    notes: text(fd, "notes", MAX_NOTES),
+    color: isCategoryColorSlot(color) ? color : "blue",
+  };
+  let crateId = id;
+  try {
+    if (id) {
+      const { count } = await prisma.crate.updateMany({ where: { id }, data });
+      if (count === 0) return { ok: false, error: "That crate no longer exists." };
+    } else {
+      crateId = (await prisma.crate.create({ data, select: { id: true } })).id;
+    }
+  } catch (e) {
+    return knownError(e, { P2002: "You already have a crate with that name." });
+  }
+  revalidate();
+  redirect(`/crates/${crateId}`);
+}
+
+export async function setCrateArchived(id: string, archived: boolean): Promise<void> {
+  await requireAuth();
+  await prisma.crate.updateMany({ where: { id: String(id) }, data: { isArchived: archived === true } });
+  revalidate();
+}
+
+/** The tracks stay; only their place in this crate goes. */
+export async function deleteCrate(fd: FormData): Promise<void> {
+  await requireAuth();
+  await prisma.crate.deleteMany({ where: { id: String(fd.get("id") ?? "") } });
+  revalidate();
+  redirect("/crates");
+}
+
+export async function addToCrate(crateId: string, trackId: string): Promise<CratesResult> {
+  await requireAuth();
+  const last = await prisma.crateItem.aggregate({ where: { crateId: String(crateId) }, _max: { position: true } });
+  try {
+    await prisma.crateItem.upsert({
+      where: { crateId_trackId: { crateId: String(crateId), trackId: String(trackId) } },
+      create: { crateId: String(crateId), trackId: String(trackId), position: (last._max.position ?? -1) + 1 },
+      update: {},
+    });
+  } catch (e) {
+    return knownError(e, { P2003: "That crate or track no longer exists." });
+  }
+  revalidate();
+  return { ok: true };
+}
+
+export async function removeFromCrate(crateId: string, trackId: string): Promise<void> {
+  await requireAuth();
+  await prisma.crateItem.deleteMany({ where: { crateId: String(crateId), trackId: String(trackId) } });
+  revalidate();
+}
+
+/** Saves the order the screen shows (a list of track ids). */
+export async function reorderCrate(crateId: string, trackIds: string[]): Promise<void> {
+  await requireAuth();
+  if (!Array.isArray(trackIds) || trackIds.length > 2000) return;
+  await prisma.$transaction(
+    trackIds.map((trackId, position) =>
+      prisma.crateItem.updateMany({ where: { crateId: String(crateId), trackId: String(trackId) }, data: { position } }),
+    ),
+  );
+  revalidate();
+}
+
+export async function setCrateItemNote(crateId: string, trackId: string, note: string): Promise<void> {
+  await requireAuth();
+  await prisma.crateItem.updateMany({
+    where: { crateId: String(crateId), trackId: String(trackId) },
+    data: { note: String(note ?? "").trim().slice(0, 500) || null },
+  });
+  revalidate();
+}
+
+// ── Tracks ──
+
+type TrackFields = {
+  artist: string;
+  title: string;
+  label: string | null;
+  catalogNo: string | null;
+  year: number | null;
+  bpm: number | null;
+  musicalKey: string | null;
+  format: string;
+  energy: number | null;
+  link: string | null;
+  notes: string | null;
+};
+
+function readTrack(fd: FormData): TrackFields | string {
+  const artist = text(fd, "artist", 120);
+  const title = text(fd, "title", 160);
+  if (!artist || !title) return "Fill in the artist and the title.";
+  const yearRaw = text(fd, "year", 4);
+  const year = yearRaw ? Number(yearRaw) : null;
+  if (year !== null && !(Number.isInteger(year) && year >= 1900 && year <= 2100)) return "That year isn't valid.";
+  const bpmRaw = text(fd, "bpm", 8)?.replace(",", ".");
+  const bpm = bpmRaw ? Math.round(Number(bpmRaw) * 10) / 10 : null;
+  if (bpm !== null && !(bpm >= 40 && bpm <= 250)) return "BPM goes from 40 to 250.";
+  const keyRaw = text(fd, "musicalKey", 3);
+  const musicalKey = keyRaw ? normalizeKey(keyRaw) : null;
+  if (keyRaw && !musicalKey) return "Keys are Camelot, like 8A or 11B.";
+  const format = String(fd.get("format") ?? "vinyl");
+  if (!["vinyl", "digital", "both"].includes(format)) return "Pick a format.";
+  const energyRaw = text(fd, "energy", 1);
+  const energy = energyRaw ? Number(energyRaw) : null;
+  if (energy !== null && !(Number.isInteger(energy) && energy >= 1 && energy <= 5)) return "Energy goes from 1 to 5.";
+  const link = readLink(fd);
+  if (link && typeof link === "object") return link.error;
+  return {
+    artist,
+    title,
+    label: text(fd, "label", 120),
+    catalogNo: text(fd, "catalogNo", 40),
+    year,
+    bpm,
+    musicalKey,
+    format,
+    energy,
+    link,
+    notes: text(fd, "notes", MAX_NOTES),
+  };
+}
+
+/** Add (straight into `crateId` when given) or edit a track. */
+export async function saveTrack(_prev: CratesFormState, fd: FormData): Promise<CratesFormState> {
+  await requireAuth();
+  const id = text(fd, "id", 40);
+  const fields = readTrack(fd);
+  if (typeof fields === "string") return { ok: false, error: fields };
+  if (id) {
+    const { count } = await prisma.crateTrack.updateMany({ where: { id }, data: fields });
+    if (count === 0) return { ok: false, error: "That track no longer exists." };
+    revalidate();
+    redirect(`/crates/tracks/${id}`);
+  }
+  const crateId = text(fd, "crateId", 40);
+  const track = await prisma.crateTrack.create({ data: fields, select: { id: true } });
+  if (crateId) {
+    const added = await addToCrate(crateId, track.id);
+    if (!added.ok) return added;
+  }
+  revalidate();
+  redirect(crateId ? `/crates/${crateId}` : `/crates/tracks/${track.id}`);
+}
+
+/** Leaves every crate and set it was in. */
+export async function deleteTrack(fd: FormData): Promise<void> {
+  await requireAuth();
+  await prisma.crateTrack.deleteMany({ where: { id: String(fd.get("id") ?? "") } });
+  revalidate();
+  redirect("/crates");
+}
+
+// ── Wantlist ──
+
+export async function saveWant(_prev: WantFormState, fd: FormData): Promise<WantFormState> {
+  await requireAuth();
+  const id = text(fd, "id", 40);
+  const artist = text(fd, "artist", 120);
+  const title = text(fd, "title", 160);
+  if (!artist || !title) return { ok: false, error: "Fill in the artist and the title." };
+  const priceRaw = text(fd, "price", 20);
+  const price = priceRaw ? parseAmount(priceRaw) : null;
+  if (priceRaw && price === null) return { ok: false, error: "That price isn't valid." };
+  const link = readLink(fd);
+  if (link && typeof link === "object") return { ok: false, error: link.error };
+  const data = { artist, title, label: text(fd, "label", 120), link, price, heardAt: text(fd, "heardAt", 120), note: text(fd, "note", 500) };
+  if (id) await prisma.wantItem.updateMany({ where: { id }, data });
+  else await prisma.wantItem.create({ data });
+  revalidate();
+  return { ok: true, at: Date.now() };
+}
+
+export async function deleteWant(id: string): Promise<void> {
+  await requireAuth();
+  await prisma.wantItem.deleteMany({ where: { id: String(id) } });
+  revalidate();
+}
+
+export type BoughtInput = {
+  id: string;
+  date: string;
+  price: string;
+  /** Log a Budget expense in this category (empty = don't). */
+  categoryId: string;
+  /** Turn it into a vinyl track. */
+  addTrack: boolean;
+  /** …and put it in this crate. */
+  crateId: string;
+};
+
+export async function markBought(input: BoughtInput): Promise<CratesResult> {
+  await requireAuth();
+  const item = await prisma.wantItem.findUnique({ where: { id: String(input.id) } });
+  if (!item) return { ok: false, error: "That record is no longer on the list." };
+  if (item.boughtOn) return { ok: true }; // a double tap or another device
+  const date = await readPastDate(input.date);
+  if (typeof date === "object") return { ok: false, error: date.error };
+  const priceRaw = String(input.price ?? "").trim();
+  const price = priceRaw ? parseAmount(priceRaw) : null;
+  if (priceRaw && price === null) return { ok: false, error: "That price isn't valid." };
+
+  let expenseId: string | null = null;
+  if (input.categoryId) {
+    if (!price) return { ok: false, error: "Fill in what you paid to log it in Budget." };
+    const month = await monthFor(date, await getTodayKey());
+    if (!month) return { ok: false, error: "No budget month covers that date." };
+    const expense = await createExpense({
+      period: { type: "cycle", id: month.id },
+      categoryId: String(input.categoryId),
+      amount: price,
+      date,
+      note: `${item.artist} – ${item.title}`,
+    });
+    if (!expense.ok) return expense;
+    expenseId = expense.expenseId;
+  }
+
+  let trackId: string | null = null;
+  if (input.addTrack) {
+    trackId = (
+      await prisma.crateTrack.create({
+        data: { artist: item.artist, title: item.title, label: item.label, link: item.link, format: "vinyl", notes: item.note },
+        select: { id: true },
+      })
+    ).id;
+    if (input.crateId) await addToCrate(input.crateId, trackId);
+  }
+
+  await prisma.wantItem.update({
+    where: { id: item.id },
+    data: { boughtOn: new Date(`${date}T00:00:00Z`), price: price ?? item.price, expenseId, trackId },
+  });
+  revalidate();
+  return { ok: true };
+}
+
+/** Back on the list: the expense and the track it just became go too. */
+export async function undoBought(id: string): Promise<void> {
+  await requireAuth();
+  const item = await prisma.wantItem.findUnique({ where: { id: String(id) } });
+  if (!item?.boughtOn) return;
+  await prisma.wantItem.update({ where: { id: item.id }, data: { boughtOn: null, expenseId: null, trackId: null } });
+  if (item.expenseId) await deleteExpense(item.expenseId);
+  if (item.trackId) await prisma.crateTrack.deleteMany({ where: { id: item.trackId } });
+  revalidate();
+}
+
+// ── Sets ──
+
+export async function saveSet(_prev: CratesFormState, fd: FormData): Promise<CratesFormState> {
+  await requireAuth();
+  const id = text(fd, "id", 40);
+  const name = text(fd, "name", 80);
+  if (!name) return { ok: false, error: "Give the set a name." };
+  const playedRaw = text(fd, "playedOn", 10);
+  const playedOn = playedRaw ? parseDateKey(playedRaw) : null;
+  if (playedRaw && !playedOn) return { ok: false, error: "That date isn't valid." };
+  const data = {
+    name,
+    venue: text(fd, "venue", 120),
+    notes: text(fd, "notes", MAX_NOTES),
+    playedOn: playedOn ? new Date(`${playedOn}T00:00:00Z`) : null,
+  };
+  let setId = id;
+  if (id) {
+    const { count } = await prisma.djSet.updateMany({ where: { id }, data });
+    if (count === 0) return { ok: false, error: "That set no longer exists." };
+  } else {
+    setId = (await prisma.djSet.create({ data, select: { id: true } })).id;
+  }
+  revalidate();
+  redirect(`/crates/sets/${setId}`);
+}
+
+export async function deleteSet(fd: FormData): Promise<void> {
+  await requireAuth();
+  await prisma.djSet.deleteMany({ where: { id: String(fd.get("id") ?? "") } });
+  revalidate();
+  redirect("/crates/sets");
+}
+
+/** Replaces the set's running order with what the screen shows. */
+export async function setSetTracks(setId: string, entries: { trackId: string; note: string | null }[]): Promise<CratesResult> {
+  await requireAuth();
+  if (!Array.isArray(entries) || entries.length > 300) return { ok: false, error: "That's too many tracks for one set." };
+  try {
+    await prisma.$transaction([
+      prisma.djSetTrack.deleteMany({ where: { setId: String(setId) } }),
+      prisma.djSetTrack.createMany({
+        data: entries.map((e, position) => ({
+          setId: String(setId),
+          trackId: String(e.trackId),
+          position,
+          note: String(e.note ?? "").trim().slice(0, 300) || null,
+        })),
+      }),
+    ]);
+  } catch (e) {
+    return knownError(e, { P2003: "A track or the set no longer exists. Reload and try again." });
+  }
+  revalidate();
+  return { ok: true };
+}
+
+// ── 303 patterns ──
+
+export type SavePatternInput = {
+  id: string | null;
+  name: string;
+  notes: string | null;
+  crateId: string | null;
+  fromLesson: string | null;
+  pattern: unknown;
+};
+
+export async function savePattern(input: SavePatternInput): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  await requireAuth();
+  const pattern = parsePattern(input.pattern);
+  if (!pattern) return { ok: false, error: "That pattern isn't valid." };
+  const name = String(input.name ?? "").trim().slice(0, 60);
+  if (!name) return { ok: false, error: "Give the pattern a name." };
+  const fromLesson = input.fromLesson && ACID_LESSONS_BY_ID.has(input.fromLesson) ? input.fromLesson : null;
+  const data = {
+    ...pattern,
+    steps: pattern.steps,
+    name,
+    notes: String(input.notes ?? "").trim().slice(0, MAX_NOTES) || null,
+    crateId: input.crateId ? String(input.crateId) : null,
+  };
+  try {
+    const id = input.id
+      ? (await prisma.acidPattern.update({ where: { id: String(input.id) }, data, select: { id: true } })).id
+      : (await prisma.acidPattern.create({ data: { ...data, fromLesson }, select: { id: true } })).id;
+    revalidate();
+    return { ok: true, id };
+  } catch (e) {
+    return knownError(e, { P2025: "That pattern no longer exists.", P2003: "That crate no longer exists." });
+  }
+}
+
+export async function deletePattern(id: string): Promise<void> {
+  await requireAuth();
+  await prisma.acidPattern.deleteMany({ where: { id: String(id) } });
+  revalidate();
+}
+
+export async function saveTrainingRound(input: { mode: TrainingMode; level: number; correct: number; total: number }): Promise<CratesResult> {
+  await requireAuth();
+  const { mode, level, correct, total } = input;
+  if (mode !== "notes" && mode !== "sound") return { ok: false, error: "Unknown mode." };
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL[mode]) return { ok: false, error: "Unknown level." };
+  if (!Number.isInteger(total) || total < 1 || total > 100 || !Number.isInteger(correct) || correct < 0 || correct > total)
+    return { ok: false, error: "That score isn't valid." };
+  const today = await getTodayKey();
+  await prisma.acidTrainingRound.create({ data: { mode, level, correct, total, playedOn: new Date(`${today}T00:00:00Z`) } });
+  revalidatePath("/crates/acid", "layout");
+  return { ok: true };
+}

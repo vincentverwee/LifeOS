@@ -123,6 +123,8 @@ model Expense {
   // Logged from a subscription's renewal (src/lib/actions/subscriptions.ts).
   subscriptionId String?
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  // Logged when a wantlist record was marked bought (src/lib/actions/crates.ts).
+  wantItem       WantItem?
   // Beer only (category with a pintPrice): where, and how many pints (null = guessed
   // from the price, src/lib/monthStats.ts). CHECK expense_pints in apply-checks.ts.
   pubId          String?
@@ -527,8 +529,8 @@ model HabitLog {
 
 // The row exists = daily habits are on; `since` = the day they were turned on.
 model HabitSettings {
-  id     String   @id @default("current")
-  since  DateTime @db.Date
+  id    String   @id @default("current")
+  since DateTime @db.Date
 }
 
 // Someone in the /people contact book. The birthday is optional: month + day
@@ -789,14 +791,14 @@ model DiaryEntry {
 
 /// A sheep breed seen in real life. `breed` is a slug from src/lib/breeds/breeds.ts (the guide is static data); several sightings per breed are fine.
 model BreedSighting {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   breed     String
-  seenOn    DateTime @db.Date
+  seenOn    DateTime       @db.Date
   place     String?
   note      String?
   /// Your own photo of it (optional, one per sighting); the newest one replaces the stock photo on the grid.
   photo     SightingPhoto?
-  createdAt DateTime @default(now())
+  createdAt DateTime       @default(now())
 
   @@index([breed])
 }
@@ -1054,4 +1056,141 @@ model SavingsBalance {
   createdAt DateTime       @default(now())
 
   @@unique([accountId, date])
+}
+
+// ── Crates (/crates): music crates, wantlist, DJ sets, TB-303 patterns ──
+
+/// A crate of tracks (a vibe, a set's worth of records). `color` = a palette slot (categoryPalette.ts).
+model Crate {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  description String?
+  color       String        @default("blue")
+  notes       String?
+  sortOrder   Int           @default(0)
+  isArchived  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  items       CrateItem[]
+  patterns    AcidPattern[]
+}
+
+/// One record/track, typed in by hand; can sit in any number of crates and sets. CHECK `crate_track`.
+model CrateTrack {
+  id         String       @id @default(cuid())
+  artist     String
+  title      String
+  label      String?
+  catalogNo  String?
+  year       Int?
+  bpm        Float?
+  /// Camelot notation, "1A"–"12B".
+  musicalKey String?
+  /// "vinyl" | "digital" | "both"
+  format     String       @default("vinyl")
+  energy     Int?
+  link       String?
+  notes      String?
+  createdAt  DateTime     @default(now())
+  crates     CrateItem[]
+  sets       DjSetTrack[]
+  wantItems  WantItem[]
+}
+
+model CrateItem {
+  crateId  String
+  crate    Crate      @relation(fields: [crateId], references: [id], onDelete: Cascade)
+  trackId  String
+  track    CrateTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position Int        @default(0)
+  /// A note about this track in this crate.
+  note     String?
+  addedAt  DateTime   @default(now())
+
+  @@id([crateId, trackId])
+  @@index([trackId])
+}
+
+/// A record to buy. Bought = `boughtOn` set (optionally with the Budget expense and the track it became). CHECK `want_item`.
+model WantItem {
+  id        String      @id @default(cuid())
+  artist    String
+  title     String
+  label     String?
+  link      String?
+  price     Decimal?    @db.Decimal(10, 2)
+  heardAt   String?
+  note      String?
+  boughtOn  DateTime?   @db.Date
+  expenseId String?     @unique
+  expense   Expense?    @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  trackId   String?
+  track     CrateTrack? @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+}
+
+/// A DJ set or gig: an ordered list of tracks. CHECK `dj_set`.
+model DjSet {
+  id        String       @id @default(cuid())
+  name      String
+  playedOn  DateTime?    @db.Date
+  venue     String?
+  notes     String?
+  createdAt DateTime     @default(now())
+  tracks    DjSetTrack[]
+
+  @@index([playedOn])
+}
+
+model DjSetTrack {
+  id       String     @id @default(cuid())
+  setId    String
+  set      DjSet      @relation(fields: [setId], references: [id], onDelete: Cascade)
+  trackId  String
+  track    CrateTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position Int
+  note     String?
+
+  @@index([setId, position])
+  @@index([trackId])
+}
+
+/// A TB-303 style pattern; `steps` is validated by parseSteps (src/lib/crates/acid.ts). CHECK `acid_pattern`.
+model AcidPattern {
+  id         String   @id @default(cuid())
+  name       String
+  bpm        Int      @default(130)
+  steps      Json
+  length     Int      @default(16)
+  /// "saw" | "square"
+  wave       String   @default("saw")
+  cutoff     Int      @default(35)
+  resonance  Int      @default(60)
+  envMod     Int      @default(50)
+  decay      Int      @default(40)
+  accent     Int      @default(60)
+  swing      Int      @default(0)
+  /// Scale lock: root 0–11 (0 = C) and a scale name from SCALES.
+  root       Int      @default(9)
+  scale      String   @default("minor")
+  notes      String?
+  /// The Learn lesson it was saved from (ticks the lesson as done).
+  fromLesson String?
+  crateId    String?
+  crate      Crate?   @relation(fields: [crateId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// One finished ear-training round. Unlocks and the streak are computed from these (src/lib/crates/training.ts). CHECK `acid_training_round`.
+model AcidTrainingRound {
+  id        String   @id @default(cuid())
+  playedOn  DateTime @db.Date
+  /// "notes" | "sound"
+  mode      String
+  level     Int
+  correct   Int
+  total     Int
+  createdAt DateTime @default(now())
+
+  @@index([mode, level, createdAt])
 }

@@ -71,6 +71,10 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
     prevWorkouts,
     workoutGoal,
     win,
+    crateTracks,
+    djSets,
+    acidPatterns,
+    acidRounds,
   ] = await Promise.all([
     prisma.expense.findMany({ where: { date: range }, select: EXPENSE_SELECT }),
     prisma.expense.findMany({ where: { date: prevRange }, select: EXPENSE_SELECT }),
@@ -114,6 +118,17 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
     prisma.workout.count({ where: { date: prevRange, endedAt: { not: null } } }),
     prisma.workoutGoal.findUnique({ where: { id: "current" }, select: { perWeek: true } }),
     prisma.weekReview.findUnique({ where: { weekStart: utc(monday) }, select: { win: true } }),
+    // Added/saved are moments: widen by a day, then keep the local days of the week.
+    prisma.crateTrack.findMany({
+      where: { createdAt: { gte: utc(addDays(monday, -1)), lt: utc(addDays(lastDay, 2)) } },
+      select: { artist: true, title: true, createdAt: true },
+    }),
+    prisma.djSet.findMany({ where: { playedOn: range }, select: { name: true } }),
+    prisma.acidPattern.findMany({
+      where: { createdAt: { gte: utc(addDays(monday, -1)), lt: utc(addDays(lastDay, 2)) } },
+      select: { createdAt: true },
+    }),
+    prisma.acidTrainingRound.count({ where: { playedOn: range } }),
   ]);
 
   return summarizeWeek({
@@ -156,6 +171,12 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
     })),
     prevWorkouts,
     workoutGoal: workoutGoal?.perWeek ?? null,
+    crates: {
+      tracks: crateTracks.filter((t) => days.includes(dayKeyIn(tz, t.createdAt))).map((t) => `${t.artist} – ${t.title}`),
+      sets: djSets.map((s) => s.name),
+      patterns: acidPatterns.filter((p) => days.includes(dayKeyIn(tz, p.createdAt))).length,
+      rounds: acidRounds,
+    },
     win: win?.win ?? null,
   });
 }

@@ -32,7 +32,7 @@ function RailMascot({ kind, moods }: { kind: MascotKind; moods: Promise<Moods> }
 }
 
 /** Pages where the layout's rail stays out of the way. */
-const GLOBAL_OFF = ["/preview", "/review", "/login", "/recipes/swipe", "/workouts/session"];
+const GLOBAL_OFF = ["/preview", "/review", "/login", "/recipes/swipe", "/workouts/session", "/crates/acid/"];
 
 /** Touches that start in these keep their own sideways gestures (maps, the recipe deck, the review story). */
 const OWN_GESTURES = "[data-no-rail], .maplibregl-map";

@@ -12,6 +12,7 @@ import { getWaypointGlance } from "@/lib/data/waypoint";
 import { getWorkoutsGlance } from "@/lib/data/workouts";
 import { getInvestGlance } from "@/lib/data/invest";
 import { getBreedsGlance } from "@/lib/data/breeds";
+import { getCratesGlance } from "@/lib/data/crates";
 import { BREEDS } from "@/lib/breeds/breeds";
 import { mascotName } from "@/lib/mascots";
 import { moodFor, type MascotMood, type MoodInput } from "@/lib/mascotMood";
@@ -79,6 +80,10 @@ async function moodInput(kind: SectionKind, todayKey: string): Promise<MoodInput
     case "breeds": {
       const g = await getBreedsGlance();
       return { kind, spotted: g.spotted.size, total: BREEDS.length, lastOn: g.latest?.seenOn ?? null };
+    }
+    case "crates": {
+      const g = await getCratesGlance();
+      return { kind, tracks: g.tracks, lastAddedOn: g.lastAddedOn };
     }
   }
 }

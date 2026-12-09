@@ -37,7 +37,8 @@ export type MoodInput =
       /** Growth this month without new money, as a share (0.02 = +2 %); null = unknown. */
       monthPct: number | null;
     }
-  | { kind: "breeds"; spotted: number; total: number; lastOn: string | null };
+  | { kind: "breeds"; spotted: number; total: number; lastOn: string | null }
+  | { kind: "crates"; tracks: number; lastAddedOn: string | null };
 
 export type MascotMood = { mood: Mood; line: string };
 
@@ -55,6 +56,8 @@ export const WORKOUT_SLEEPY_DAYS = 7;
 export const INVEST_HAPPY_PCT = 0.02;
 /** Down this share this month and the investor sweats (but stays calm). */
 export const INVEST_WORRY_PCT = -0.05;
+/** Something added to Crates within this many days and the DJ grins. */
+export const CRATES_HAPPY_DAYS = 7;
 
 
 /** Before this hour (and from midnight) everyone not worried is asleep. */
@@ -153,6 +156,14 @@ function sectionMood(input: MoodInput, name: string, todayKey: string): MascotMo
         mood: "default",
         line: input.spotted === 0 ? `${name} is waiting for your first sighting.` : `${name} counts ${input.spotted} of ${input.total} spotted.`,
       };
+    case "crates": {
+      const days = daysSince(input.lastAddedOn, todayKey);
+      if (days !== null && days < CRATES_HAPPY_DAYS) return { mood: "happy", line: `${name} is nodding along to the new stuff.` };
+      return {
+        mood: "default",
+        line: input.tracks === 0 ? `${name} is waiting for your first record.` : `${name} is digging for something new.`,
+      };
+    }
   }
 }
 

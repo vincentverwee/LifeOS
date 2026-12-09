@@ -16,6 +16,7 @@ export const MASCOT_NAMES: Record<SectionKind, Record<MascotAnimal, string>> = {
   workouts: { sheep: "Coach Ramsay", cat: "Coach Whiskers" },
   invest: { sheep: "Warren Baaffett", cat: "Warren Buffcat" },
   breeds: { sheep: "Judge Woolf", cat: "Judge Whiskers" },
+  crates: { sheep: "DJ Baa-ah", cat: "DJ Purrple" },
 };
 
 /** What each mascot is busy with while its section loads; `{name}` is filled in. */
@@ -103,6 +104,13 @@ export const MASCOT_LINES: Record<SectionKind, string[]> = {
     "{name} is counting horns…",
     "{name} is checking the herd book…",
     "{name} is walking the show ring…",
+  ],
+  crates: [
+    "{name} is digging through the crates…",
+    "{name} is cueing up the next record…",
+    "{name} is tweaking the resonance…",
+    "{name} is counting the BPM…",
+    "{name} is dusting off a 12-inch…",
   ],
 };
 

@@ -25,6 +25,7 @@ function raw(over: Partial<WeekRaw> = {}): WeekRaw {
     workouts: [],
     prevWorkouts: 0,
     workoutGoal: null,
+    crates: { tracks: [], sets: [], patterns: 0, rounds: 0 },
     win: null,
     ...over,
   };
@@ -224,5 +225,17 @@ describe("buildStory", () => {
   it("says the same thing on every reload of a week", () => {
     const week = summarizeWeek(raw({ expenses: [expense("2026-11-03", 50)] }));
     expect(buildStory(week, "sheep")[1].line).toBe(buildStory(week, "sheep")[1].line);
+  });
+});
+
+describe("crates card", () => {
+  it("shows when something was added, played or practised, after workouts", () => {
+    const cards = buildStory(
+      summarizeWeek(raw({ crates: { tracks: ["Phuture – Acid Tracks"], sets: ["Friday"], patterns: 1, rounds: 3 } })),
+      "sheep"
+    );
+    const card = cards.find((c) => c.key === "crates")!;
+    expect(card.speaker).toBe("DJ Baa-ah");
+    expect(card.list).toContain("Played Friday");
   });
 });

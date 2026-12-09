@@ -75,6 +75,8 @@ export type WeekRaw = {
   /** Finished workouts this week, and how many last week's same days had. */
   workouts: { date: string; activity: string; minutes: number; km: number | null }[];
   prevWorkouts: number;
+  /** Crates this week: tracks added ("Artist – Title"), sets played, 303 patterns saved, ear-training rounds. */
+  crates: { tracks: string[]; sets: string[]; patterns: number; rounds: number };
   workoutGoal: number | null;
   win: string | null;
 };
@@ -144,6 +146,7 @@ export type WeekSummary = {
     goal: number | null;
     prevSessions: number;
   };
+  crates: { tracks: string[]; sets: string[]; patterns: number; rounds: number };
   win: string | null;
 };
 
@@ -248,6 +251,7 @@ export function summarizeWeek(raw: WeekRaw): WeekSummary {
         prevSessions: raw.prevWorkouts,
       };
     })(),
+    crates: raw.crates,
     win: raw.win,
   };
 }
@@ -378,6 +382,28 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[]
         { value: versus(wo.sessions, wo.prevSessions, (n) => plural(n, "workout", "workouts")), label: "" },
       ],
       list: shortList(wo.activities.map((a) => (a.count > 1 ? `${a.name} ×${a.count}` : a.name))),
+    });
+  }
+
+  // Crates
+  const cr = week.crates;
+  if (cr.tracks.length + cr.sets.length + cr.patterns + cr.rounds > 0) {
+    cards.push({
+      key: "crates",
+      kind: "crates",
+      speaker: say("crates"),
+      line:
+        cr.sets.length > 0
+          ? pick(["You played out this week. Respect.", "Decks warm, crowd happy?", "A set in the books!"], seed("crates"))
+          : cr.patterns + cr.rounds > 0
+            ? pick(["That 303 is starting to squelch.", "Acid practice, nice. Keep the ears sharp.", "More resonance, always."], seed("crates"))
+            : pick(["Fresh records in the crates.", "Good digging this week.", "The crates are growing."], seed("crates")),
+      big: [
+        { value: plural(cr.tracks.length, "track", "tracks"), label: "added" },
+        ...(cr.sets.length > 0 ? [{ value: plural(cr.sets.length, "set", "sets"), label: "played" }] : []),
+        ...(cr.patterns + cr.rounds > 0 ? [{ value: plural(cr.patterns, "pattern", "patterns"), label: `${plural(cr.rounds, "ear round", "ear rounds")}` }] : []),
+      ],
+      list: shortList([...cr.sets.map((s) => `Played ${s}`), ...cr.tracks]),
     });
   }
 
