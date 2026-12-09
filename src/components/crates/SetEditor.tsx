@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, TriangleAlert, X } from "lucide-react";
 import type { TrackRow } from "@/lib/data/crates";
 import { setSetTracks } from "@/lib/actions/crates";
@@ -30,14 +30,29 @@ export function SetEditor({
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [undo, setUndo] = useState<{ message: string; list: Entry[] } | null>(null);
   const [, start] = useTransition();
 
+  // The undo pill goes after 5 s, like Wash's.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 5000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+
   function save(next: Entry[]) {
+    setUndo(null);
     start(async () => {
       setList(next);
       const r = await setSetTracks(setId, next.map((e) => ({ trackId: e.track.id, note: e.note })));
       setError(r.ok ? null : r.error);
     });
+  }
+
+  function remove(i: number) {
+    const before = list;
+    save(list.filter((_, j) => j !== i));
+    setUndo({ message: `Took out ${list[i].track.title}`, list: before });
   }
 
   const inCrate = crate ? new Set(membership.filter((m) => m.crateId === crate).map((m) => m.trackId)) : null;
@@ -68,22 +83,22 @@ export function SetEditor({
                     <span className="w-8 shrink-0 pl-3 text-sm text-ink-muted tabular-nums">{i + 1}</span>
                     <TrackLink track={e.track} sub={e.note ?? undefined} />
                     <div className="flex shrink-0 items-center pr-1">
-                      <button type="button" onClick={() => setEditing(editing === i ? null : i)} className="btn btn-ghost min-h-11 px-2 text-[13px]">
+                      <button type="button" onClick={() => setEditing(editing === i ? null : i)} aria-label={`Note for ${e.track.title}`} className="btn btn-ghost min-h-11 px-2 text-[13px]">
                         Note
                       </button>
-                      <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => save(swap(list, i, i - 1))} className="btn btn-ghost h-11 w-9 justify-center disabled:opacity-30">
+                      <button type="button" aria-label={`Move ${e.track.title} up`} disabled={i === 0} onClick={() => save(swap(list, i, i - 1))} className="btn btn-ghost h-11 w-11 justify-center disabled:opacity-30">
                         <ArrowUp size={16} />
                       </button>
                       <button
                         type="button"
-                        aria-label="Move down"
+                        aria-label={`Move ${e.track.title} down`}
                         disabled={i === list.length - 1}
                         onClick={() => save(swap(list, i, i + 1))}
-                        className="btn btn-ghost h-11 w-9 justify-center disabled:opacity-30"
+                        className="btn btn-ghost h-11 w-11 justify-center disabled:opacity-30"
                       >
                         <ArrowDown size={16} />
                       </button>
-                      <button type="button" aria-label="Remove from set" onClick={() => save(list.filter((_, j) => j !== i))} className="btn btn-ghost h-11 w-9 justify-center">
+                      <button type="button" aria-label={`Take ${e.track.title} out of this set`} onClick={() => remove(i)} className="btn btn-ghost h-11 w-11 justify-center">
                         <X size={16} />
                       </button>
                     </div>
@@ -164,7 +179,7 @@ export function SetEditor({
         )}
       </section>
 
-      <UndoBar error={error} />
+      <UndoBar message={undo?.message} error={error} onUndo={undo ? () => save(undo.list) : undefined} />
     </div>
   );
 }

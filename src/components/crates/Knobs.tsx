@@ -30,7 +30,7 @@ export function Knobs({
       <div className="flex flex-wrap items-end gap-x-3 gap-y-1 landscape:flex-nowrap">
         {knobs.map((k) => (
           <label key={k} className="flex min-w-0 basis-[calc((100%-1.5rem)/3)] flex-col landscape:flex-1 landscape:basis-auto">
-            <button type="button" onClick={() => setHelp(help === k ? null : k)} className="min-h-7 truncate text-left text-xs whitespace-nowrap text-ink-muted">
+            <button type="button" aria-expanded={help === k} onClick={() => setHelp(help === k ? null : k)} className="min-h-7 truncate text-left text-xs whitespace-nowrap text-ink-muted">
               {KNOB_HELP[k].label} <span aria-hidden="true">ⓘ</span>
             </button>
             <input

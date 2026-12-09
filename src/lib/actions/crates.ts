@@ -31,7 +31,8 @@ const text = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "
 function readLink(fd: FormData): string | null | { error: string } {
   const link = text(fd, "link", 2000);
   if (link && !/^https?:\/\/\S+$/i.test(link)) return { error: "Links start with http:// or https://." };
-  return link;
+  // the DB check is case-sensitive and iOS capitalises "Https://"
+  return link && link.replace(/^https?:/i, (scheme) => scheme.toLowerCase());
 }
 
 // ── Crates ──
@@ -77,13 +78,20 @@ export async function deleteCrate(fd: FormData): Promise<void> {
   redirect("/crates");
 }
 
-export async function addToCrate(crateId: string, trackId: string): Promise<CratesResult> {
+/** `restore` = what `removeFromCrate` returned, so Undo puts it back in its place with its note. */
+export async function addToCrate(
+  crateId: string,
+  trackId: string,
+  restore?: { position: number; note: string | null },
+): Promise<CratesResult> {
   await requireAuth();
   const last = await prisma.crateItem.aggregate({ where: { crateId: String(crateId) }, _max: { position: true } });
+  const position = Number.isInteger(restore?.position) ? restore!.position : (last._max.position ?? -1) + 1;
+  const note = typeof restore?.note === "string" ? restore.note.slice(0, 500) : null;
   try {
     await prisma.crateItem.upsert({
       where: { crateId_trackId: { crateId: String(crateId), trackId: String(trackId) } },
-      create: { crateId: String(crateId), trackId: String(trackId), position: (last._max.position ?? -1) + 1 },
+      create: { crateId: String(crateId), trackId: String(trackId), position, note },
       update: {},
     });
   } catch (e) {
@@ -93,10 +101,12 @@ export async function addToCrate(crateId: string, trackId: string): Promise<Crat
   return { ok: true };
 }
 
-export async function removeFromCrate(crateId: string, trackId: string): Promise<void> {
+export async function removeFromCrate(crateId: string, trackId: string): Promise<{ position: number; note: string | null } | null> {
   await requireAuth();
-  await prisma.crateItem.deleteMany({ where: { crateId: String(crateId), trackId: String(trackId) } });
+  const where = { crateId_trackId: { crateId: String(crateId), trackId: String(trackId) } };
+  const removed = await prisma.crateItem.delete({ where, select: { position: true, note: true } }).catch(() => null);
   revalidate();
+  return removed;
 }
 
 /** Saves the order the screen shows (a list of track ids). */
@@ -184,6 +194,8 @@ export async function saveTrack(_prev: CratesFormState, fd: FormData): Promise<C
     redirect(`/crates/tracks/${id}`);
   }
   const crateId = text(fd, "crateId", 40);
+  // checked first, or the track is saved while the form shows an error and a resubmit makes a copy
+  if (crateId && !(await prisma.crate.count({ where: { id: crateId } }))) return { ok: false, error: "That crate no longer exists." };
   const track = await prisma.crateTrack.create({ data: fields, select: { id: true } });
   if (crateId) {
     const added = await addToCrate(crateId, track.id);
@@ -249,12 +261,21 @@ export async function markBought(input: BoughtInput): Promise<CratesResult> {
   const priceRaw = String(input.price ?? "").trim();
   const price = priceRaw ? parseAmount(priceRaw) : null;
   if (priceRaw && price === null) return { ok: false, error: "That price isn't valid." };
+  if (input.categoryId && !price) return { ok: false, error: "Fill in what you paid to log it in Budget." };
+
+  // Claim it before logging anything: a second device or a retry finds it taken and stops.
+  const boughtOn = new Date(`${date}T00:00:00Z`);
+  const claim = await prisma.wantItem.updateMany({ where: { id: item.id, boughtOn: null }, data: { boughtOn } });
+  if (claim.count === 0) return { ok: true };
+  const release = () => prisma.wantItem.updateMany({ where: { id: item.id }, data: { boughtOn: null } });
 
   let expenseId: string | null = null;
-  if (input.categoryId) {
-    if (!price) return { ok: false, error: "Fill in what you paid to log it in Budget." };
+  if (input.categoryId && price) {
     const month = await monthFor(date, await getTodayKey());
-    if (!month) return { ok: false, error: "No budget month covers that date." };
+    if (!month) {
+      await release();
+      return { ok: false, error: "No budget month covers that date." };
+    }
     const expense = await createExpense({
       period: { type: "cycle", id: month.id },
       categoryId: String(input.categoryId),
@@ -262,7 +283,10 @@ export async function markBought(input: BoughtInput): Promise<CratesResult> {
       date,
       note: `${item.artist} – ${item.title}`,
     });
-    if (!expense.ok) return expense;
+    if (!expense.ok) {
+      await release();
+      return expense;
+    }
     expenseId = expense.expenseId;
   }
 
@@ -277,10 +301,7 @@ export async function markBought(input: BoughtInput): Promise<CratesResult> {
     if (input.crateId) await addToCrate(input.crateId, trackId);
   }
 
-  await prisma.wantItem.update({
-    where: { id: item.id },
-    data: { boughtOn: new Date(`${date}T00:00:00Z`), price: price ?? item.price, expenseId, trackId },
-  });
+  await prisma.wantItem.updateMany({ where: { id: item.id }, data: { price: price ?? item.price, expenseId, trackId } });
   revalidate();
   return { ok: true };
 }

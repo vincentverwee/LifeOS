@@ -94,7 +94,7 @@ function NotesTrainer({ level, unlocked, seed }: { level: number; unlocked: numb
   const [round, setRound] = useState(() => notesRound(level, seed));
   const [result, setResult] = useState<Result | null>(null);
   const [reveal, setReveal] = useState(false);
-  const [drone, setDrone] = useState(false);
+  const drone = synth.droning; // the hook's, so it goes off with the sound when the app is hidden
   const { save, error } = useSaveRound("notes", level);
 
   // Level 1 starts with the drone on (on the first Play: audio needs a tap).
@@ -103,14 +103,12 @@ function NotesTrainer({ level, unlocked, seed }: { level: number; unlocked: numb
     if (!droneTouched.current) {
       droneTouched.current = true;
       synth.setDrone(24 + round.root);
-      setDrone(true);
     }
     synth.start(asPattern(round.target, lvl.length, round.root, { bpm: half ? TRAIN_BPM / 2 : TRAIN_BPM }), 2);
   };
   const toggleDrone = () => {
     droneTouched.current = true;
     synth.setDrone(drone ? null : 24 + round.root);
-    setDrone(!drone);
   };
   const next = () => {
     const r = notesRound(level, Date.now());

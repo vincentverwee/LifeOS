@@ -351,7 +351,7 @@ function ChartCard() {
   );
 }
 
-/** A prize rosette: frilled disc with two ribbon tails, for the breed show judge. */
+/** DJ headphones: band over the head, a cup each side. */
 function Headphones() {
   return (
     <>
@@ -362,6 +362,7 @@ function Headphones() {
     </>
   );
 }
+/** A record: grooves and a label. */
 function Vinyl() {
   return (
     <>
@@ -373,6 +374,7 @@ function Vinyl() {
     </>
   );
 }
+/** A prize rosette: frilled disc with two ribbon tails, for the breed show judge. */
 function Rosette() {
   return (
     <>

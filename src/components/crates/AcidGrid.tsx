@@ -65,7 +65,7 @@ export function AcidGrid({
   return (
     <div className="relative">
       {picking !== null && (
-        <div className="fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-10 flex flex-wrap justify-center gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-lg landscape:absolute landscape:inset-x-0 landscape:-top-1 landscape:bottom-auto landscape:-translate-y-full">
+        <div className="fixed right-[max(0.5rem,env(safe-area-inset-right))] bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] left-[max(0.5rem,env(safe-area-inset-left))] z-10 flex flex-wrap justify-center gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
           {allowed.map((n) => (
             <button
               key={n}
@@ -112,7 +112,7 @@ export function AcidGrid({
                 disabled={!onLength}
                 onClick={() => onLength?.(i + 1)}
                 aria-label={onLength ? `Loop ends at step ${i + 1}` : undefined}
-                className={`h-5 text-[11px] tabular-nums ${i % 4 === 0 ? "font-bold text-foreground" : "text-ink-muted"} ${
+                className={`h-8 text-[11px] tabular-nums ${i % 4 === 0 ? "font-bold text-foreground" : "text-ink-muted"} ${
                   loopLength === i + 1 ? "rounded bg-foreground text-background" : ""
                 }`}
               >

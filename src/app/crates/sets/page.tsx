@@ -19,7 +19,13 @@ export default async function SetsPage() {
         }
       />
       {sets.length === 0 ? (
-        <p className="text-sm text-ink-muted">Plan a set or log a gig: pick tracks from your crates in the order you play them.</p>
+        <div className="card flex flex-col gap-2 p-4">
+          <p className="font-medium">Plan your first set</p>
+          <p className="text-sm text-ink-muted">Plan a set or log a gig: pick tracks from your crates in the order you play them.</p>
+          <Link href="/crates/sets/new" className="btn btn-outline mt-1 inline-flex min-h-11 self-start px-4 text-sm">
+            New set
+          </Link>
+        </div>
       ) : (
         <ul className="card-list">
           {sets.map((s) => (

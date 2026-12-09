@@ -25,6 +25,8 @@ type Voice = {
   amp: GainNode;
   master: GainNode;
   drone: { osc: OscillatorNode; gain: GainNode } | null;
+  /** Pitch of the last scheduled note: a slide glides from here (osc.frequency.value is "now", up to LOOKAHEAD early). */
+  lastFreq: number;
 };
 
 function driveCurve(): Float32Array<ArrayBuffer> {
@@ -49,10 +51,12 @@ export function useAcidSynth() {
   const pos = useRef({ i: 0, grid: 0, loopsLeft: Infinity, endAt: 0 });
   const [playing, setPlaying] = useState(false);
   const [step, setStep] = useState<number | null>(null);
+  const [droning, setDroning] = useState(false);
 
   const ensure = useCallback((): Voice => {
     if (voice.current) {
-      if (voice.current.ctx.state === "suspended") void voice.current.ctx.resume();
+      // not only "suspended": iOS leaves it "interrupted" after a call or Siri
+      if (voice.current.ctx.state !== "running") void voice.current.ctx.resume();
       return voice.current;
     }
     // iOS: without this the silent switch mutes Web Audio (Safari 17+).
@@ -70,7 +74,7 @@ export function useAcidSynth() {
     master.gain.value = 0.35;
     osc.connect(filter).connect(amp).connect(drive).connect(master).connect(ctx.destination);
     osc.start();
-    voice.current = { ctx, osc, filter, amp, master, drone: null };
+    voice.current = { ctx, osc, filter, amp, master, drone: null, lastFreq: 0 };
     return voice.current;
   }, []);
 
@@ -95,8 +99,8 @@ export function useAcidSynth() {
       // Sliding in from a sounding step: glide, keep the envelope going.
       const slideIn = prev.slide && prev.gate !== "rest" && i > 0;
       v.osc.frequency.cancelScheduledValues(t);
-      if (slideIn) {
-        v.osc.frequency.setValueAtTime(v.osc.frequency.value, t);
+      if (slideIn && v.lastFreq) {
+        v.osc.frequency.setValueAtTime(v.lastFreq, t);
         v.osc.frequency.linearRampToValueAtTime(f, t + GLIDE);
       } else {
         v.osc.frequency.setValueAtTime(f, t);
@@ -111,6 +115,7 @@ export function useAcidSynth() {
         v.filter.frequency.setValueAtTime(peak, t);
         v.filter.frequency.setTargetAtTime(base, t + 0.003, fall / 3);
       }
+      v.lastFreq = f;
     }
     if (!held) v.amp.gain.setTargetAtTime(0, t + dur * 0.55, 0.008);
   }, []);
@@ -141,7 +146,8 @@ export function useAcidSynth() {
         const now = v.ctx.currentTime;
         while (pos.current.grid < now + LOOKAHEAD && pos.current.endAt === Infinity) {
           const cur = pattern.current!;
-          const { i, grid } = pos.current;
+          const { grid } = pos.current;
+          const i = pos.current.i < cur.length ? pos.current.i : 0; // the loop was shortened past the playhead
           const t = grid + (i % 2 === 1 ? (cur.swing / 100) * stepSeconds(cur.bpm) * 0.5 : 0);
           scheduleStep(v, cur, i, t);
           queue.current.push({ i, t });
@@ -216,6 +222,7 @@ export function useAcidSynth() {
         osc.stop(v.ctx.currentTime + 0.3);
         v.drone = null;
       }
+      setDroning(midi !== null);
       if (midi === null) return;
       const osc = v.ctx.createOscillator();
       osc.type = "sawtooth";
@@ -249,5 +256,5 @@ export function useAcidSynth() {
     };
   }, [stop, setDrone]);
 
-  return { playing, step, start, stop, update, queue: queueNext, playNote, setDrone };
+  return { playing, step, start, stop, update, queue: queueNext, playNote, setDrone, droning };
 }

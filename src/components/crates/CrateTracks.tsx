@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import type { TrackRow } from "@/lib/data/crates";
 import { addToCrate, removeFromCrate, reorderCrate, setCrateItemNote } from "@/lib/actions/crates";
@@ -22,9 +22,16 @@ export function CrateTracks({ crateId, items, allTracks }: { crateId: string; it
   const [sort, setSort] = useState<Sort>("order");
   const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [undo, setUndo] = useState<{ message: string; trackId: string } | null>(null);
+  const [undo, setUndo] = useState<{ message: string; trackId: string; restore: { position: number; note: string | null } } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [, start] = useTransition();
+
+  // The undo pill goes after 5 s, like Wash's.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 5000);
+    return () => clearTimeout(timer);
+  }, [undo]);
 
   const shown =
     sort === "order"
@@ -45,14 +52,14 @@ export function CrateTracks({ crateId, items, allTracks }: { crateId: string; it
   function remove(item: Item) {
     start(async () => {
       setList(list.filter((x) => x.track.id !== item.track.id));
-      await removeFromCrate(crateId, item.track.id);
-      setUndo({ message: `Took out ${item.track.title}`, trackId: item.track.id });
+      const restore = await removeFromCrate(crateId, item.track.id);
+      setUndo(restore && { message: `Took out ${item.track.title}`, trackId: item.track.id, restore });
     });
   }
 
-  function add(trackId: string) {
+  function add(trackId: string, restore?: { position: number; note: string | null }) {
     start(async () => {
-      const r = await addToCrate(crateId, trackId);
+      const r = await addToCrate(crateId, trackId, restore);
       setError(r.ok ? null : r.error);
     });
   }
@@ -97,27 +104,28 @@ export function CrateTracks({ crateId, items, allTracks }: { crateId: string; it
                   <button
                     type="button"
                     onClick={() => setEditing(editing === item.track.id ? null : item.track.id)}
+                    aria-label={`Note for ${item.track.title}`}
                     className="btn btn-ghost min-h-11 px-2 text-[13px]"
                   >
                     Note
                   </button>
                   {sort === "order" && (
                     <>
-                      <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="btn btn-ghost h-11 w-9 justify-center disabled:opacity-30">
+                      <button type="button" aria-label={`Move ${item.track.title} up`} disabled={i === 0} onClick={() => move(i, -1)} className="btn btn-ghost h-11 w-11 justify-center disabled:opacity-30">
                         <ArrowUp size={16} />
                       </button>
                       <button
                         type="button"
-                        aria-label="Move down"
+                        aria-label={`Move ${item.track.title} down`}
                         disabled={i === shown.length - 1}
                         onClick={() => move(i, 1)}
-                        className="btn btn-ghost h-11 w-9 justify-center disabled:opacity-30"
+                        className="btn btn-ghost h-11 w-11 justify-center disabled:opacity-30"
                       >
                         <ArrowDown size={16} />
                       </button>
                     </>
                   )}
-                  <button type="button" aria-label={`Take ${item.track.title} out of this crate`} onClick={() => remove(item)} className="btn btn-ghost h-11 w-9 justify-center">
+                  <button type="button" aria-label={`Take ${item.track.title} out of this crate`} onClick={() => remove(item)} className="btn btn-ghost h-11 w-11 justify-center">
                     <X size={16} />
                   </button>
                 </div>
@@ -172,9 +180,8 @@ export function CrateTracks({ crateId, items, allTracks }: { crateId: string; it
         onUndo={
           undo
             ? () => {
-                const id = undo.trackId;
                 setUndo(null);
-                add(id);
+                add(undo.trackId, undo.restore);
               }
             : undefined
         }
