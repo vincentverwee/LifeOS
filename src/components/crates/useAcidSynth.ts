@@ -195,18 +195,26 @@ export function useAcidSynth() {
     (midi: number) => {
       const v = ensure();
       const t = v.ctx.currentTime;
-      const osc = v.ctx.createOscillator();
-      osc.type = "sawtooth";
-      osc.frequency.value = freqOf(midi);
       const lp = v.ctx.createBiquadFilter();
-      lp.frequency.value = 1400;
+      lp.frequency.value = 3000;
       const g = v.ctx.createGain();
+      // As loud as the driven line, held a moment: a 2nd-octave note is faint on phone speakers.
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-      osc.connect(lp).connect(g).connect(v.master);
-      osc.start(t);
-      osc.stop(t + 0.75);
+      g.gain.exponentialRampToValueAtTime(1, t + 0.01);
+      g.gain.setValueAtTime(1, t + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      lp.connect(g).connect(v.master);
+      // the same note an octave up, softer, so small speakers that drop the fundamental still carry the pitch
+      for (const [shift, level] of [[0, 1], [12, 0.5]] as const) {
+        const osc = v.ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = freqOf(midi + shift);
+        const layer = v.ctx.createGain();
+        layer.gain.value = level;
+        osc.connect(layer).connect(lp);
+        osc.start(t);
+        osc.stop(t + 1.25);
+      }
     },
     [ensure],
   );
