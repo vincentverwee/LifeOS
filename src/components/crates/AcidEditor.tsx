@@ -68,6 +68,8 @@ export function AcidEditor({
   const [status, setStatus] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
+  // Landscape only: the bottom row shows tools or knobs, each with the full width.
+  const [panel, setPanel] = useState<"tools" | "sound">("sound");
   const [lessonOpen, setLessonOpen] = useState(lesson !== null);
   const [paste, setPaste] = useState("");
   const [saving, start] = useTransition();
@@ -216,9 +218,23 @@ export function AcidEditor({
         </div>
       </div>
 
-      {/* Tools and knobs under the thumb; side by side in landscape. */}
-      <div className="flex shrink-0 flex-col gap-2 py-1 landscape:flex-row landscape:items-end landscape:gap-3">
-        <div className="flex flex-wrap items-center gap-1 landscape:shrink-0 landscape:flex-nowrap" data-no-rail>
+      {/* Tools and knobs under the thumb: both in portrait, one at a time (full width) in landscape. */}
+      <div className="flex shrink-0 flex-col gap-2 py-1 landscape:flex-row landscape:items-center landscape:gap-3">
+        <div className="hidden shrink-0 rounded-full border border-border p-0.5 landscape:flex" role="radiogroup" aria-label="Bottom panel" data-no-rail>
+          {(["tools", "sound"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={panel === p}
+              onClick={() => setPanel(p)}
+              className={`h-10 rounded-full px-3 text-sm font-semibold capitalize ${panel === p ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        <div className={`flex flex-wrap items-center gap-1 landscape:flex-1 landscape:flex-nowrap ${panel === "tools" ? "" : "landscape:hidden"}`} data-no-rail>
           <button type="button" aria-label="Undo" disabled={history.length === 0} onClick={undo} className={`${iconBtn} disabled:opacity-30`}>
             <Undo2 size={18} />
           </button>
@@ -252,7 +268,7 @@ export function AcidEditor({
             </button>
           )}
         </div>
-        <div className="min-w-0 landscape:flex-1">
+        <div className={`min-w-0 landscape:flex-1 ${panel === "sound" ? "" : "landscape:hidden"}`}>
           <Knobs pattern={current} onChange={(patch) => edit({ ...current, ...patch })} />
         </div>
       </div>
