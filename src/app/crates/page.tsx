@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getCrates, getTracks } from "@/lib/data/crates";
+import { getCrates, getTracks, getUsbGenres } from "@/lib/data/crates";
 import { FundDot } from "@/components/invest/FundDot";
 import { TrackSearch } from "@/components/crates/TrackSearch";
 import { Disclosure } from "@/components/Disclosure";
@@ -8,7 +8,8 @@ import { Disclosure } from "@/components/Disclosure";
 export const metadata = { title: "Crates" };
 
 export default async function CratesPage() {
-  const [crates, tracks] = await Promise.all([getCrates(), getTracks()]);
+  const [crates, tracks, usbGenres] = await Promise.all([getCrates(), getTracks(), getUsbGenres()]);
+  const usbTracks = usbGenres.reduce((n, g) => n + g.tracks, 0);
   const active = crates.filter((c) => !c.isArchived);
   const archived = crates.filter((c) => c.isArchived);
 
@@ -49,7 +50,21 @@ export default async function CratesPage() {
         </ul>
       )}
 
-      {tracks.length > 0 && <TrackSearch tracks={tracks} />}
+      {usbTracks > 0 && (
+        <Link href="/crates/usb" className="card tap flex min-h-11 items-center gap-3 px-4 py-3">
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Your USB</span>
+            <span className="block truncate text-[13px] text-ink-muted">
+              {usbTracks} tracks · {usbGenres.length} genres
+            </span>
+          </span>
+          <span aria-hidden="true" className="text-ink-muted">
+            ›
+          </span>
+        </Link>
+      )}
+
+      {(tracks.length > 0 || usbTracks > 0) && <TrackSearch tracks={tracks} usb={usbTracks > 0} />}
 
       {archived.length > 0 && (
         <Disclosure title={`Archived crates (${archived.length})`}>

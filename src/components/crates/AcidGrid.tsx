@@ -76,7 +76,7 @@ export function AcidGrid({
                 onPreview?.({ ...steps[picking], ...patch });
                 setPicking(null);
               }}
-              className={`min-h-10 min-w-10 rounded-lg px-2 text-sm font-semibold ${
+              className={`min-h-11 min-w-11 rounded-lg px-2 text-sm font-semibold ${
                 steps[picking].note === n && steps[picking].gate === "note" ? "bg-primary text-primary-foreground" : "bg-surface-muted"
               } ${n === root || n === root + 12 ? "underline underline-offset-4" : ""}`}
             >
@@ -84,7 +84,7 @@ export function AcidGrid({
               {n === 12 && "'"}
             </button>
           ))}
-          <button type="button" onClick={() => setPicking(null)} className="min-h-10 rounded-lg px-3 text-sm text-ink-muted">
+          <button type="button" onClick={() => setPicking(null)} className="min-h-11 rounded-lg px-3 text-sm text-ink-muted">
             Close
           </button>
         </div>

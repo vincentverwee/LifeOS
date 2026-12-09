@@ -14,10 +14,11 @@ import { MAX_LEVEL, type TrainingMode } from "@/lib/crates/training";
 import { ACID_LESSONS_BY_ID } from "@/lib/crates/acidLessons";
 import { monthFor } from "@/lib/data/ensureMonth";
 import { createExpense, deleteExpense } from "@/lib/actions/expenses";
+import { getRelease } from "@/lib/data/discogs";
+import { readTracklist } from "@/lib/crates/discogs";
 
 export type CratesFormState = { ok: false; error: string } | null;
 export type CratesResult = { ok: true } | { ok: false; error: string };
-export type WantFormState = { ok: true; at: number } | { ok: false; error: string } | null;
 
 const MAX_NOTES = 2000;
 
@@ -140,10 +141,10 @@ type TrackFields = {
   year: number | null;
   bpm: number | null;
   musicalKey: string | null;
-  format: string;
   energy: number | null;
   link: string | null;
   notes: string | null;
+  genre: string | null;
 };
 
 function readTrack(fd: FormData): TrackFields | string {
@@ -159,8 +160,6 @@ function readTrack(fd: FormData): TrackFields | string {
   const keyRaw = text(fd, "musicalKey", 3);
   const musicalKey = keyRaw ? normalizeKey(keyRaw) : null;
   if (keyRaw && !musicalKey) return "Keys are Camelot, like 8A or 11B.";
-  const format = String(fd.get("format") ?? "vinyl");
-  if (!["vinyl", "digital", "both"].includes(format)) return "Pick a format.";
   const energyRaw = text(fd, "energy", 1);
   const energy = energyRaw ? Number(energyRaw) : null;
   if (energy !== null && !(Number.isInteger(energy) && energy >= 1 && energy <= 5)) return "Energy goes from 1 to 5.";
@@ -174,10 +173,10 @@ function readTrack(fd: FormData): TrackFields | string {
     year,
     bpm,
     musicalKey,
-    format,
     energy,
     link,
     notes: text(fd, "notes", MAX_NOTES),
+    genre: text(fd, "genre", 40),
   };
 }
 
@@ -213,9 +212,12 @@ export async function deleteTrack(fd: FormData): Promise<void> {
   redirect("/crates");
 }
 
-// ── Wantlist ──
+// ── Vinyls (collection + wantlist) ──
 
-export async function saveWant(_prev: WantFormState, fd: FormData): Promise<WantFormState> {
+export type VinylFormState = CratesFormState;
+
+/** Add a vinyl (to the collection or the wantlist) or edit one. A Discogs pick brings its tracklist along. */
+export async function saveVinyl(_prev: VinylFormState, fd: FormData): Promise<VinylFormState> {
   await requireAuth();
   const id = text(fd, "id", 40);
   const artist = text(fd, "artist", 120);
@@ -224,19 +226,45 @@ export async function saveWant(_prev: WantFormState, fd: FormData): Promise<Want
   const priceRaw = text(fd, "price", 20);
   const price = priceRaw ? parseAmount(priceRaw) : null;
   if (priceRaw && price === null) return { ok: false, error: "That price isn't valid." };
+  const yearRaw = text(fd, "year", 4);
+  const year = yearRaw ? Number(yearRaw) : null;
+  if (year !== null && !(Number.isInteger(year) && year >= 1900 && year <= 2100)) return { ok: false, error: "That year isn't valid." };
   const link = readLink(fd);
   if (link && typeof link === "object") return { ok: false, error: link.error };
-  const data = { artist, title, label: text(fd, "label", 120), link, price, heardAt: text(fd, "heardAt", 120), note: text(fd, "note", 500) };
-  if (id) await prisma.wantItem.updateMany({ where: { id }, data });
-  else await prisma.wantItem.create({ data });
+  const discogsId = Number(text(fd, "discogsId", 12)) || null;
+  const data = {
+    artist,
+    title,
+    label: text(fd, "label", 120),
+    catalogNo: text(fd, "catalogNo", 40),
+    year,
+    link,
+    price,
+    heardAt: text(fd, "heardAt", 120),
+    note: text(fd, "note", 500),
+    discogsId,
+  };
+
+  const before = id ? await prisma.vinyl.findUnique({ where: { id }, select: { discogsId: true, tracklist: true } }) : null;
+  if (id && !before) return { ok: false, error: "That vinyl no longer exists." };
+  // a new Discogs pick, or one whose tracklist never came through, fetches it now (one request)
+  const found = discogsId && (discogsId !== before?.discogsId || readTracklist(before?.tracklist).length === 0) ? await getRelease(discogsId) : null;
+  const fromDiscogs = found ? { tracklist: found.tracklist, cover: found.cover } : discogsId ? {} : { tracklist: [], cover: null };
+
+  const vinyl = id
+    ? await prisma.vinyl.update({ where: { id }, data: { ...data, ...fromDiscogs }, select: { id: true } })
+    : await prisma.vinyl.create({ data: { ...data, ...fromDiscogs, owned: fd.get("owned") === "1" }, select: { id: true } });
   revalidate();
-  return { ok: true, at: Date.now() };
+  redirect(`/crates/vinyls/${vinyl.id}`);
 }
 
-export async function deleteWant(id: string): Promise<void> {
+/** Its sides leave every crate and set too. */
+export async function deleteVinyl(fd: FormData): Promise<void> {
   await requireAuth();
-  await prisma.wantItem.deleteMany({ where: { id: String(id) } });
+  const vinyl = await prisma.vinyl.findUnique({ where: { id: String(fd.get("id") ?? "") }, select: { id: true, owned: true } });
+  if (vinyl) await prisma.vinyl.delete({ where: { id: vinyl.id } });
   revalidate();
+  redirect(vinyl && !vinyl.owned ? "/crates/vinyls?list=want" : "/crates/vinyls");
 }
 
 export type BoughtInput = {
@@ -245,17 +273,14 @@ export type BoughtInput = {
   price: string;
   /** Log a Budget expense in this category (empty = don't). */
   categoryId: string;
-  /** Turn it into a vinyl track. */
-  addTrack: boolean;
-  /** …and put it in this crate. */
-  crateId: string;
 };
 
+/** Wantlist → collection, dated, optionally logged in Budget. */
 export async function markBought(input: BoughtInput): Promise<CratesResult> {
   await requireAuth();
-  const item = await prisma.wantItem.findUnique({ where: { id: String(input.id) } });
+  const item = await prisma.vinyl.findUnique({ where: { id: String(input.id) } });
   if (!item) return { ok: false, error: "That record is no longer on the list." };
-  if (item.boughtOn) return { ok: true }; // a double tap or another device
+  if (item.owned) return { ok: true }; // a double tap or another device
   const date = await readPastDate(input.date);
   if (typeof date === "object") return { ok: false, error: date.error };
   const priceRaw = String(input.price ?? "").trim();
@@ -265,9 +290,9 @@ export async function markBought(input: BoughtInput): Promise<CratesResult> {
 
   // Claim it before logging anything: a second device or a retry finds it taken and stops.
   const boughtOn = new Date(`${date}T00:00:00Z`);
-  const claim = await prisma.wantItem.updateMany({ where: { id: item.id, boughtOn: null }, data: { boughtOn } });
+  const claim = await prisma.vinyl.updateMany({ where: { id: item.id, owned: false }, data: { owned: true, boughtOn } });
   if (claim.count === 0) return { ok: true };
-  const release = () => prisma.wantItem.updateMany({ where: { id: item.id }, data: { boughtOn: null } });
+  const release = () => prisma.vinyl.updateMany({ where: { id: item.id }, data: { owned: false, boughtOn: null } });
 
   let expenseId: string | null = null;
   if (input.categoryId && price) {
@@ -290,31 +315,52 @@ export async function markBought(input: BoughtInput): Promise<CratesResult> {
     expenseId = expense.expenseId;
   }
 
-  let trackId: string | null = null;
-  if (input.addTrack) {
-    trackId = (
-      await prisma.crateTrack.create({
-        data: { artist: item.artist, title: item.title, label: item.label, link: item.link, format: "vinyl", notes: item.note },
-        select: { id: true },
-      })
-    ).id;
-    if (input.crateId) await addToCrate(input.crateId, trackId);
-  }
-
-  await prisma.wantItem.updateMany({ where: { id: item.id }, data: { price: price ?? item.price, expenseId, trackId } });
+  await prisma.vinyl.updateMany({ where: { id: item.id }, data: { price: price ?? item.price, expenseId } });
   revalidate();
   return { ok: true };
 }
 
-/** Back on the list: the expense and the track it just became go too. */
+/** Back on the wantlist: the expense goes too. Sides already added to crates stay. */
 export async function undoBought(id: string): Promise<void> {
   await requireAuth();
-  const item = await prisma.wantItem.findUnique({ where: { id: String(id) } });
+  const item = await prisma.vinyl.findUnique({ where: { id: String(id) } });
   if (!item?.boughtOn) return;
-  await prisma.wantItem.update({ where: { id: item.id }, data: { boughtOn: null, expenseId: null, trackId: null } });
+  await prisma.vinyl.update({ where: { id: item.id }, data: { owned: false, boughtOn: null, expenseId: null } });
   if (item.expenseId) await deleteExpense(item.expenseId);
-  if (item.trackId) await prisma.crateTrack.deleteMany({ where: { id: item.trackId } });
   revalidate();
+}
+
+/** One side of an owned vinyl as a track (once), optionally straight into a crate. */
+export async function addSide(vinylId: string, position: string, crateId: string): Promise<{ ok: true; trackId: string } | { ok: false; error: string }> {
+  await requireAuth();
+  const vinyl = await prisma.vinyl.findUnique({ where: { id: String(vinylId) } });
+  if (!vinyl?.owned) return { ok: false, error: "Only vinyls in your collection go into crates." };
+  const side = readTracklist(vinyl.tracklist).find((t) => t.position === String(position));
+  if (!side) return { ok: false, error: "That side isn't on this record." };
+  const existing = await prisma.crateTrack.findFirst({ where: { vinylId: vinyl.id, side: side.position }, select: { id: true } });
+  const trackId =
+    existing?.id ??
+    (
+      await prisma.crateTrack.create({
+        data: {
+          artist: (side.artist ?? vinyl.artist).slice(0, 120),
+          title: side.title,
+          label: vinyl.label,
+          catalogNo: vinyl.catalogNo,
+          year: vinyl.year,
+          link: vinyl.link,
+          vinylId: vinyl.id,
+          side: side.position,
+        },
+        select: { id: true },
+      })
+    ).id;
+  if (crateId) {
+    const added = await addToCrate(String(crateId), trackId);
+    if (!added.ok) return added;
+  }
+  revalidate();
+  return { ok: true, trackId };
 }
 
 // ── Sets ──

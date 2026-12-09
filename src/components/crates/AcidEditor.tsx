@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Dices, Minus, Play, Plus, Shuffle, Square, Undo2, X } from "lucide-react";
 import {
@@ -78,6 +78,42 @@ export function AcidEditor({
 
   const current = (active === "B" && slots.B) || slots.A;
 
+  // Back gesture / back button: an extra history entry of this page, so going back lands here
+  // first; with unsaved changes we step forward again and ask. Reload/close: beforeunload.
+  const [asking, setAsking] = useState(false);
+  const dirtyRef = useRef(dirty);
+  const guard = useRef(true);
+  useEffect(() => {
+    dirtyRef.current = dirty;
+  }, [dirty]);
+  useEffect(() => {
+    if (!window.history.state?.acidGuard) window.history.pushState({ acidGuard: true }, ""); // Next copies its own state in
+    const onPop = (e: PopStateEvent) => {
+      if (!guard.current || e.state?.acidGuard) return;
+      if (!dirtyRef.current) {
+        guard.current = false;
+        window.history.back();
+        return;
+      }
+      window.history.forward();
+      setAsking(true);
+    };
+    const onUnload = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current) e.preventDefault();
+    };
+    window.addEventListener("popstate", onPop);
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, []);
+  function leaveBack() {
+    guard.current = false;
+    setAsking(false);
+    window.history.go(-2);
+  }
+
   // Bumped on every change, so a save that finishes after another edit doesn't mark it saved.
   const version = useRef(0);
   function markDirty() {
@@ -138,7 +174,7 @@ export function AcidEditor({
       if (!id) {
         setId(r.id);
         // Not router.replace: a new page segment would remount and stop the music.
-        window.history.replaceState(null, "", `/crates/acid/${r.id}`);
+        window.history.replaceState(window.history.state?.acidGuard ? { acidGuard: true } : null, "", `/crates/acid/${r.id}`);
       }
       if (version.current !== asOf) return;
       setDirty(false);
@@ -208,7 +244,7 @@ export function AcidEditor({
                 role="radio"
                 aria-checked={active === s}
                 onClick={() => switchTo(s)}
-                className={`h-10 w-10 rounded-full text-sm font-semibold ${active === s ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
+                className={`h-11 w-11 rounded-full text-sm font-semibold ${active === s ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
               >
                 {s}
               </button>
@@ -217,6 +253,17 @@ export function AcidEditor({
         </div>
       </div>
 
+      {asking && (
+        <div role="alert" className="flex shrink-0 items-center gap-2 px-2 text-sm">
+          <span className="min-w-0 flex-1">Leave without saving?</span>
+          <button type="button" onClick={() => setAsking(false)} className="btn btn-ghost min-h-11 px-3 text-sm">
+            Stay
+          </button>
+          <button type="button" onClick={leaveBack} className="btn btn-danger min-h-11 px-3 text-sm">
+            Leave
+          </button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="shrink-0 px-2 text-sm text-critical">
           {error}
@@ -252,7 +299,7 @@ export function AcidEditor({
               role="radio"
               aria-checked={panel === p}
               onClick={() => setPanel(p)}
-              className={`h-10 rounded-full px-3 text-sm font-semibold capitalize ${panel === p ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
+              className={`h-11 rounded-full px-3 text-sm font-semibold capitalize ${panel === p ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
             >
               {p}
             </button>

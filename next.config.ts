@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
       { source: "/wardrobe", destination: "/wardrobe/items", permanent: false },
       // Sheep breeds became Sheep. A slug has no dot, so the stock photos (/breeds/<slug>.jpg) aren't redirected.
       { source: "/breeds", destination: "/sheep", permanent: true },
+      { source: "/crates/want", destination: "/crates/vinyls?list=want", permanent: true },
       { source: "/breeds/:slug([a-z0-9-]+)", destination: "/sheep/:slug", permanent: true },
     ];
   },

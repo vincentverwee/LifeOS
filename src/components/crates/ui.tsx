@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import type { TrackRow } from "@/lib/data/crates";
 
 /** "128 · 8A · vinyl" for a track, leaving out what's unknown. */
-export function trackMeta(t: Pick<TrackRow, "bpm" | "musicalKey" | "format" | "label" | "year">): string {
-  return [t.bpm && `${Math.round(t.bpm * 10) / 10} BPM`, t.musicalKey, t.format !== "vinyl" && t.format, t.label, t.year]
+export function trackMeta(t: Pick<TrackRow, "bpm" | "musicalKey" | "label" | "year"> & { genre?: string | null; side?: string | null }): string {
+  return [t.side && `Vinyl ${t.side}`, t.genre, t.bpm && `${Math.round(t.bpm * 10) / 10} BPM`, t.musicalKey, t.label, t.year]
     .filter(Boolean)
     .join(" · ");
 }

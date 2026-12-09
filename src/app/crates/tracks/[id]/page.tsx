@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getTrack, getTracks } from "@/lib/data/crates";
+import { getTrack, getTracks, usbMatch } from "@/lib/data/crates";
 import { mixSuggestions } from "@/lib/crates/mix";
 import { formatDate } from "@/lib/format";
 import { FundDot } from "@/components/invest/FundDot";
 import { TrackLink, trackMeta } from "@/components/crates/ui";
+import { usbLine } from "@/lib/crates/usb";
 
 const ENERGY = ["", "Chill", "Warm", "Groovy", "Driving", "Peak"];
 
@@ -14,6 +15,7 @@ export default async function TrackPage({ params }: PageProps<"/crates/tracks/[i
   const { id } = await params;
   const [track, all] = await Promise.all([getTrack(id), getTracks()]);
   if (!track) notFound();
+  const usb = await usbMatch(track.artist, track.title);
   const mixes = mixSuggestions(track, all);
   const meta = trackMeta(track);
 
@@ -32,6 +34,12 @@ export default async function TrackPage({ params }: PageProps<"/crates/tracks/[i
 
       <section className="card flex flex-col gap-1 p-4 text-sm">
         {meta && <p>{meta}</p>}
+        {track.vinyl && (
+          <Link href={`/crates/vinyls/${track.vinyl.id}`} className="btn-ghost self-start underline">
+            Side {track.side} of {track.vinyl.title} →
+          </Link>
+        )}
+        <p className="text-ink-muted">{usb ? `✓ On your USB · ${usbLine(usb)}` : "Not on your USB"}</p>
         {track.catalogNo && <p className="text-ink-muted">Cat. no. {track.catalogNo}</p>}
         {track.energy && (
           <p className="text-ink-muted">

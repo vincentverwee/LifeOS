@@ -366,15 +366,16 @@ export const CHECKS: Check[] = [
     table: "CrateTrack",
     check: `(
       char_length(btrim("artist")) BETWEEN 1 AND 120 AND char_length(btrim("title")) BETWEEN 1 AND 160
-      AND "format" IN ('vinyl', 'digital', 'both')
       AND ("year" IS NULL OR "year" BETWEEN 1900 AND 2100)
       AND ("bpm" IS NULL OR "bpm" BETWEEN 40 AND 250)
       AND ("energy" IS NULL OR "energy" BETWEEN 1 AND 5)
       AND ("musicalKey" IS NULL OR "musicalKey" ~ '^([1-9]|1[0-2])[AB]$')
       AND ("link" IS NULL OR "link" ~ '^https?://')
+      AND ("genre" IS NULL OR char_length("genre") BETWEEN 1 AND 40)
+      AND (("vinylId" IS NULL) = ("side" IS NULL)) AND ("side" IS NULL OR char_length("side") BETWEEN 1 AND 10)
     )`,
     columns: "id, artist, title",
-    label: "Crate tracks with a bad name, key, BPM, year, energy, format or link",
+    label: "Crate tracks with a bad name, key, BPM, year, energy, link, genre or side",
     fix: "Fix those tracks first.",
   },
   {
@@ -386,16 +387,20 @@ export const CHECKS: Check[] = [
     fix: "Rename those crates first.",
   },
   {
-    name: "want_item",
-    table: "WantItem",
+    name: "vinyl",
+    table: "Vinyl",
     check: `(
       char_length(btrim("artist")) BETWEEN 1 AND 120 AND char_length(btrim("title")) BETWEEN 1 AND 160
       AND ("price" IS NULL OR "price" >= 0)
+      AND ("year" IS NULL OR "year" BETWEEN 1900 AND 2100)
       AND ("link" IS NULL OR "link" ~ '^https?://')
+      AND ("cover" IS NULL OR "cover" ~ '^https://')
+      AND ("boughtOn" IS NULL OR "owned")
       AND ("expenseId" IS NULL OR "boughtOn" IS NOT NULL)
+      AND jsonb_typeof("tracklist") = 'array'
     )`,
     columns: "id, artist, title",
-    label: "Wantlist records with a bad name, price or link",
+    label: "Vinyls with a bad name, price, year, link or tracklist",
     fix: "Fix those records first.",
   },
   {

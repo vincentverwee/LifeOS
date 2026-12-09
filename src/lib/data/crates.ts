@@ -5,9 +5,11 @@ import { dayKey } from "@/lib/format";
 import { dayKeyIn, getTimeZone } from "@/lib/today";
 import { defaultPattern, parsePattern, type Pattern } from "@/lib/crates/acid";
 import type { Round, TrainingMode } from "@/lib/crates/training";
+import { matchKey } from "@/lib/crates/usb";
+import { readTracklist } from "@/lib/crates/discogs";
 
 /** The fields lists, pickers and the mix maths need. */
-const TRACK = { id: true, artist: true, title: true, label: true, year: true, bpm: true, musicalKey: true, format: true, energy: true } as const;
+const TRACK = { id: true, artist: true, title: true, label: true, year: true, bpm: true, musicalKey: true, energy: true, genre: true, side: true } as const;
 
 export type TrackRow = {
   id: string;
@@ -17,8 +19,10 @@ export type TrackRow = {
   year: number | null;
   bpm: number | null;
   musicalKey: string | null;
-  format: string;
   energy: number | null;
+  genre: string | null;
+  /** Set = a side of one of your vinyls ("A1"). */
+  side: string | null;
 };
 
 export async function getCrates() {
@@ -47,19 +51,89 @@ export async function getTrack(id: string) {
     include: {
       crates: { include: { crate: { select: { id: true, name: true, color: true } } } },
       sets: { include: { set: { select: { id: true, name: true, playedOn: true } } } },
+      vinyl: { select: { id: true, title: true } },
     },
   });
 }
 
-export async function getWantItems() {
-  const rows = await prisma.wantItem.findMany({ orderBy: [{ createdAt: "desc" }] });
-  return rows.map((w) => ({
-    ...w,
-    price: w.price === null ? null : Number(w.price),
-    boughtOn: w.boughtOn ? dayKey(w.boughtOn) : null,
-  }));
+// ── The DJ USB (UsbTrack, see prisma/import-usb.ts) ──
+
+const USB = { id: true, artist: true, title: true, genre: true, level: true, bpm: true, durationMin: true, matchKey: true } as const;
+export type UsbRow = { id: string; artist: string; title: string; genre: string; level: string | null; bpm: number | null; durationMin: number | null; matchKey: string };
+
+/** Genres in the sorter's folder order, with how many tracks each. */
+export async function getUsbGenres() {
+  const rows = await prisma.usbTrack.groupBy({ by: ["genre", "genreOrder"], _count: true, orderBy: { genreOrder: "asc" } });
+  return rows.map((r) => ({ genre: r.genre, tracks: r._count }));
 }
-export type WantRow = Awaited<ReturnType<typeof getWantItems>>[number];
+
+export async function getUsbTracks(genre: string): Promise<UsbRow[]> {
+  // the path is "<genre>/<n level>/<file>", so it sorts by level, then file name
+  return prisma.usbTrack.findMany({ where: { genre }, orderBy: { path: "asc" }, select: USB });
+}
+
+export async function getUsbTrack(id: string): Promise<UsbRow | null> {
+  return prisma.usbTrack.findUnique({ where: { id }, select: USB });
+}
+
+/** Up to `take` USB tracks containing every word of `q` in artist or title, exact matches first. */
+export async function searchUsb(q: string, key = "", take = 6): Promise<UsbRow[]> {
+  const words = q.split(/\s+/).filter((w) => w.length > 0).slice(0, 6);
+  if (!words.length) return [];
+  const exact = key ? await prisma.usbTrack.findMany({ where: { matchKey: key }, select: USB, take }) : [];
+  const rest = await prisma.usbTrack.findMany({
+    where: {
+      AND: words.map((w) => ({ OR: [{ artist: { contains: w, mode: "insensitive" as const } }, { title: { contains: w, mode: "insensitive" as const } }] })),
+      id: { notIn: exact.map((r) => r.id) },
+    },
+    orderBy: [{ artist: "asc" }, { title: "asc" }],
+    select: USB,
+    take: take - exact.length,
+  });
+  return [...exact, ...rest];
+}
+
+/** The USB copy of a track, if one has the same artist + title. */
+export async function usbMatch(artist: string, title: string): Promise<UsbRow | null> {
+  return prisma.usbTrack.findFirst({ where: { matchKey: matchKey(artist, title) }, select: USB });
+}
+
+/** matchKey → your track's id, to link USB rows and look-ups to tracks you already have. */
+export async function getTrackKeys(): Promise<Map<string, string>> {
+  const rows = await prisma.crateTrack.findMany({ select: { id: true, artist: true, title: true } });
+  return new Map(rows.map((t) => [matchKey(t.artist, t.title), t.id]));
+}
+
+/** Genre suggestions: the USB folders in order, then any others you typed. */
+export async function getGenreNames(): Promise<string[]> {
+  const [usb, mine] = await Promise.all([
+    getUsbGenres(),
+    prisma.crateTrack.findMany({ where: { genre: { not: null } }, distinct: ["genre"], select: { genre: true } }),
+  ]);
+  return [...new Set([...usb.map((g) => g.genre), ...mine.map((t) => t.genre!).sort()])];
+}
+
+/** The collection (`owned`) or the wantlist, newest first. */
+export async function getVinyls(owned: boolean) {
+  const rows = await prisma.vinyl.findMany({
+    where: { owned },
+    orderBy: owned ? [{ boughtOn: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }] : [{ createdAt: "desc" }],
+    select: { id: true, artist: true, title: true, label: true, year: true, price: true, heardAt: true, cover: true, boughtOn: true, _count: { select: { tracks: true } } },
+  });
+  return rows.map(({ _count, ...v }) => ({ ...v, price: v.price === null ? null : Number(v.price), boughtOn: v.boughtOn ? dayKey(v.boughtOn) : null, inCrates: _count.tracks }));
+}
+export type VinylRow = Awaited<ReturnType<typeof getVinyls>>[number];
+
+export async function getVinylCounts() {
+  const [owned, wanted] = await Promise.all([prisma.vinyl.count({ where: { owned: true } }), prisma.vinyl.count({ where: { owned: false } })]);
+  return { owned, wanted };
+}
+
+/** One vinyl with its sides and which of them are already tracks. */
+export async function getVinyl(id: string) {
+  const v = await prisma.vinyl.findUnique({ where: { id }, include: { tracks: { select: { id: true, side: true } } } });
+  return v && { ...v, price: v.price === null ? null : Number(v.price), boughtOn: v.boughtOn ? dayKey(v.boughtOn) : null, tracklist: readTracklist(v.tracklist) };
+}
 
 export async function getSets() {
   const sets = await prisma.djSet.findMany({
@@ -122,7 +196,7 @@ export const getCratesGlance = cache(async () => {
     prisma.crate.count({ where: { isArchived: false } }),
     prisma.crateTrack.count(),
     prisma.crateTrack.findFirst({ orderBy: { createdAt: "desc" }, select: { artist: true, title: true, createdAt: true } }),
-    prisma.wantItem.count({ where: { boughtOn: null } }),
+    prisma.vinyl.count({ where: { owned: false } }),
     prisma.acidPattern.findFirst({ orderBy: { updatedAt: "desc" }, select: { updatedAt: true } }),
     getTimeZone(),
   ]);

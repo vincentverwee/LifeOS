@@ -124,7 +124,7 @@ model Expense {
   subscriptionId String?
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   // Logged when a wantlist record was marked bought (src/lib/actions/crates.ts).
-  wantItem       WantItem?
+  vinyl          Vinyl?
   // Beer only (category with a pintPrice): where, and how many pints (null = guessed
   // from the price, src/lib/monthStats.ts). CHECK expense_pints in apply-checks.ts.
   pubId          String?
@@ -1085,15 +1085,42 @@ model CrateTrack {
   bpm        Float?
   /// Camelot notation, "1A"–"12B".
   musicalKey String?
-  /// "vinyl" | "digital" | "both"
-  format     String       @default("vinyl")
   energy     Int?
   link       String?
   notes      String?
+  /// Free text, e.g. "Techno"; suggested from the USB genres.
+  genre      String?
+  /// Set = a side of one of your vinyls ("A1"); else a digital track.
+  vinylId    String?
+  vinyl      Vinyl?       @relation(fields: [vinylId], references: [id], onDelete: Cascade)
+  side       String?
   createdAt  DateTime     @default(now())
   crates     CrateItem[]
   sets       DjSetTrack[]
-  wantItems  WantItem[]
+
+  @@index([vinylId])
+}
+
+/// A file on the DJ USB, copied from the sorter's `_app/bibliotheek.json` by `prisma/import-usb.ts`
+/// (replaced as a whole on every import, so nothing points at it). Matched to tracks by `matchKey`.
+model UsbTrack {
+  id          String   @id @default(cuid())
+  path        String   @unique
+  artist      String
+  title       String
+  /// Folder name without its number, e.g. "Techno", "UK Garage".
+  genre       String
+  /// The folder's place in the sorter's genre list, for sorting.
+  genreOrder  Int
+  /// Energy subfolder without its number, e.g. "Driving".
+  level       String?
+  bpm         Float?
+  durationMin Float?
+  matchKey    String
+  importedAt  DateTime @default(now())
+
+  @@index([matchKey])
+  @@index([genreOrder])
 }
 
 model CrateItem {
@@ -1110,22 +1137,31 @@ model CrateItem {
   @@index([trackId])
 }
 
-/// A record to buy. Bought = `boughtOn` set (optionally with the Budget expense and the track it became). CHECK `want_item`.
-model WantItem {
-  id        String      @id @default(cuid())
+/// A vinyl record: in the collection (`owned`) or on the wantlist. Bought = moved to the collection
+/// with `boughtOn` (optionally with its Budget expense). `tracklist` = the sides from Discogs
+/// ([{ position, title, duration, artist? }]); a side becomes a CrateTrack only when added to crates. CHECK `vinyl`.
+model Vinyl {
+  id        String       @id @default(cuid())
   artist    String
   title     String
   label     String?
+  catalogNo String?
+  year      Int?
   link      String?
-  price     Decimal?    @db.Decimal(10, 2)
+  price     Decimal?     @db.Decimal(10, 2)
   heardAt   String?
   note      String?
-  boughtOn  DateTime?   @db.Date
-  expenseId String?     @unique
-  expense   Expense?    @relation(fields: [expenseId], references: [id], onDelete: SetNull)
-  trackId   String?
-  track     CrateTrack? @relation(fields: [trackId], references: [id], onDelete: SetNull)
-  createdAt DateTime    @default(now())
+  owned     Boolean      @default(false)
+  boughtOn  DateTime?    @db.Date
+  expenseId String?      @unique
+  expense   Expense?     @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  discogsId Int?
+  cover     String?
+  tracklist Json         @default("[]")
+  createdAt DateTime     @default(now())
+  tracks    CrateTrack[]
+
+  @@index([owned])
 }
 
 /// A DJ set or gig: an ordered list of tracks. CHECK `dj_set`.
