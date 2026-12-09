@@ -11,6 +11,7 @@ const SECTION_PHOTOS: Partial<Record<SectionKind, string>> = {
   beer: "/photos/beer.jpg",
   people: "/photos/people.jpg",
   waypoint: "/photos/waypoint.jpg",
+  crates: "/photos/crates.jpg",
 };
 
 export const sectionPhoto = (kind: SectionKind): string | undefined => SECTION_PHOTOS[kind];

@@ -4,6 +4,7 @@ Stock photos from [Unsplash](https://unsplash.com), free under the [Unsplash Lic
 
 | File | Photographer | Source |
 |---|---|---|
+| photos/crates.jpg | Your own photo (a blank white-label record) | — |
 | hero/sheep-dawn.jpg | Your own photo | — |
 | hero/sheep-day.jpg | Your own photo | — |
 | hero/sheep-dusk.jpg | Lucas van Oort | https://unsplash.com/photos/X7bxUJp77pg |
