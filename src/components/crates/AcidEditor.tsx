@@ -23,7 +23,7 @@ import { Sheet } from "@/components/recipes/Sheet";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { AcidGrid } from "./AcidGrid";
 import { Knobs } from "./Knobs";
-import { Landscape } from "./Landscape";
+import { FullScreen } from "./FullScreen";
 import { useAcidSynth } from "./useAcidSynth";
 
 type Slot = "A" | "B";
@@ -32,7 +32,7 @@ type Lesson = { id: string; title: string; text: string; task: string };
 const MUTATE_LABEL: Record<MutateAmount, string> = { 1: "Subtle", 2: "Medium", 3: "Wild" };
 
 /**
- * The 303 editor (landscape). Two slots: A is what gets saved; B starts as a copy
+ * The 303 editor (portrait first, one row of 16 in landscape). Two slots: A is what gets saved; B starts as a copy
  * to tweak and compare by ear (the switch waits for the end of the bar).
  * shortcut: B lives in memory only (lost on reload); store a stepsB column if that's missed.
  */
@@ -67,6 +67,7 @@ export function AcidEditor({
   const [dirty, setDirty] = useState(initialId === null);
   const [status, setStatus] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [keyOpen, setKeyOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(lesson !== null);
   const [paste, setPaste] = useState("");
   const [saving, start] = useTransition();
@@ -129,8 +130,9 @@ export function AcidEditor({
   const iconBtn = "btn btn-ghost flex h-11 min-w-11 items-center justify-center gap-1 px-2 text-sm";
 
   return (
-    <Landscape title="The 303 editor">
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto py-1" data-no-rail>
+    <FullScreen>
+      {/* Portrait: name + Save, then the transport on its own row; landscape: one row. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-1 py-1 landscape:flex-nowrap" data-no-rail>
         {dirty ? (
           <ConfirmButton confirmLabel="Leave unsaved?" className="h-11 px-2 text-sm" onConfirm={() => router.push("/crates/acid")} aria-label="Close">
             <X size={18} />
@@ -140,103 +142,17 @@ export function AcidEditor({
             <X size={18} />
           </button>
         )}
-        <button type="button" onClick={() => setMore(true)} className="btn btn-ghost h-11 max-w-36 truncate px-2 text-sm font-semibold">
+        <button
+          type="button"
+          onClick={() => setMore(true)}
+          className="btn btn-ghost h-11 min-w-0 flex-1 truncate px-2 text-left text-sm font-semibold landscape:max-w-36 landscape:flex-none"
+        >
           {name || "Untitled"}
         </button>
-        <button
-          type="button"
-          onClick={() => (synth.playing ? synth.stop() : synth.start(current))}
-          className={`btn flex h-11 min-w-14 items-center justify-center px-3 ${synth.playing ? "btn-destructive" : "btn-primary"}`}
-          aria-label={synth.playing ? "Stop" : "Play"}
-        >
-          {synth.playing ? <Square size={18} /> : <Play size={18} />}
-        </button>
-        <div className="flex items-center">
-          <button type="button" aria-label="Slower" onClick={() => bpm(-1)} className={iconBtn}>
-            <Minus size={14} />
-          </button>
-          <span className="w-14 text-center text-sm tabular-nums">{current.bpm} bpm</span>
-          <button type="button" aria-label="Faster" onClick={() => bpm(1)} className={iconBtn}>
-            <Plus size={14} />
-          </button>
-        </div>
-        <div className="flex rounded-full border border-border p-0.5" role="radiogroup" aria-label="A/B slot">
-          {(["A", "B"] as Slot[]).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="radio"
-              aria-checked={active === s}
-              onClick={() => switchTo(s)}
-              className={`h-10 w-10 rounded-full text-sm font-semibold ${active === s ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Root"
-          value={current.root}
-          onChange={(e) => {
-            const root = Number(e.target.value);
-            edit({ ...current, root, steps: snapPattern(current.steps, root, current.scale) });
-          }}
-          className="field h-11 w-auto px-2 py-0 text-sm"
-        >
-          {NOTE_NAMES.slice(0, 12).map((n, i) => (
-            <option key={n} value={i}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Scale lock"
-          value={current.scale}
-          onChange={(e) => {
-            const scale = e.target.value as ScaleName;
-            edit({ ...current, scale, steps: snapPattern(current.steps, current.root, scale) });
-          }}
-          className="field h-11 w-auto px-2 py-0 text-sm capitalize"
-        >
-          {SCALE_NAMES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => {
-            const r = mutate(current, amount, Date.now());
-            edit(r.pattern);
-            flash(r.changed);
-          }}
-          className={iconBtn}
-        >
-          <Shuffle size={16} /> Mutate
-        </button>
-        <select aria-label="How much to mutate" value={amount} onChange={(e) => setAmount(Number(e.target.value) as MutateAmount)} className="field h-11 w-auto px-2 py-0 text-sm">
-          {([1, 2, 3] as MutateAmount[]).map((a) => (
-            <option key={a} value={a}>
-              {MUTATE_LABEL[a]}
-            </option>
-          ))}
-        </select>
-        <button type="button" aria-label="Randomise" onClick={() => edit(randomAcid(Date.now(), current))} className={iconBtn}>
-          <Dices size={18} />
-        </button>
-        <button type="button" aria-label="Undo" disabled={history.length === 0} onClick={undo} className={`${iconBtn} disabled:opacity-30`}>
-          <Undo2 size={18} />
-        </button>
-        {lesson && (
-          <button type="button" onClick={() => setLessonOpen(true)} className={iconBtn}>
-            Lesson
-          </button>
-        )}
-        <span aria-live="polite" className="px-1 text-xs whitespace-nowrap text-ink-muted">
-          {status}
-        </span>
-        <div className="ml-auto flex shrink-0 gap-1">
+        <div className="flex shrink-0 items-center gap-1 landscape:order-last landscape:ml-auto">
+          <span aria-live="polite" className="px-1 text-xs whitespace-nowrap text-ink-muted">
+            {status}
+          </span>
           {active === "B" && (
             <button type="button" disabled={saving} onClick={() => save(true)} className="btn btn-outline h-11 px-3 text-sm whitespace-nowrap">
               Keep B
@@ -246,28 +162,142 @@ export function AcidEditor({
             {saving ? "…" : "Save"}
           </button>
         </div>
+        <div className="order-last flex basis-full items-center justify-between gap-2 landscape:order-none landscape:basis-auto landscape:justify-start">
+          <button
+            type="button"
+            onClick={() => (synth.playing ? synth.stop() : synth.start(current))}
+            className={`btn flex h-12 min-w-20 items-center justify-center px-5 landscape:h-11 landscape:min-w-14 landscape:px-3 ${synth.playing ? "btn-destructive" : "btn-primary"}`}
+            aria-label={synth.playing ? "Stop" : "Play"}
+          >
+            {synth.playing ? <Square size={20} /> : <Play size={20} />}
+          </button>
+          <div className="flex items-center">
+            <button type="button" aria-label="Slower" onClick={() => bpm(-1)} className={iconBtn}>
+              <Minus size={14} />
+            </button>
+            <span className="w-16 text-center text-sm whitespace-nowrap tabular-nums">{current.bpm} bpm</span>
+            <button type="button" aria-label="Faster" onClick={() => bpm(1)} className={iconBtn}>
+              <Plus size={14} />
+            </button>
+          </div>
+          <div className="flex rounded-full border border-border p-0.5" role="radiogroup" aria-label="A/B slot">
+            {(["A", "B"] as Slot[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={active === s}
+                onClick={() => switchTo(s)}
+                className={`h-10 w-10 rounded-full text-sm font-semibold ${active === s ? "bg-primary text-primary-foreground" : "text-ink-muted"}`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col justify-center pt-10">
-        <AcidGrid
-          steps={current.steps}
-          columns={16}
-          loopLength={current.length}
-          root={current.root}
-          scale={current.scale}
-          current={synth.step}
-          blink={blink}
-          onChange={(steps) => edit({ ...current, steps })}
-          onLength={(length) => edit({ ...current, length })}
-          onPreview={(s) => {
-            if (!synth.playing) synth.playNote(midiOf(s));
-          }}
-        />
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-2">
+        <div className="my-auto">
+          <AcidGrid
+            steps={current.steps}
+            columns={16}
+            loopLength={current.length}
+            root={current.root}
+            scale={current.scale}
+            current={synth.step}
+            blink={blink}
+            onChange={(steps) => edit({ ...current, steps })}
+            onLength={(length) => edit({ ...current, length })}
+            onPreview={(s) => {
+              if (!synth.playing) synth.playNote(midiOf(s));
+            }}
+          />
+        </div>
       </div>
 
-      <div className="shrink-0 py-1">
-        <Knobs pattern={current} onChange={(patch) => edit({ ...current, ...patch })} />
+      {/* Tools and knobs under the thumb; side by side in landscape. */}
+      <div className="flex shrink-0 flex-col gap-2 py-1 landscape:flex-row landscape:items-end landscape:gap-3">
+        <div className="flex flex-wrap items-center gap-1 landscape:shrink-0 landscape:flex-nowrap" data-no-rail>
+          <button type="button" aria-label="Undo" disabled={history.length === 0} onClick={undo} className={`${iconBtn} disabled:opacity-30`}>
+            <Undo2 size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const r = mutate(current, amount, Date.now());
+              edit(r.pattern);
+              flash(r.changed);
+            }}
+            className={iconBtn}
+          >
+            <Shuffle size={16} /> Mutate
+          </button>
+          <select aria-label="How much to mutate" value={amount} onChange={(e) => setAmount(Number(e.target.value) as MutateAmount)} className="field h-11 w-auto px-2 py-0 text-sm">
+            {([1, 2, 3] as MutateAmount[]).map((a) => (
+              <option key={a} value={a}>
+                {MUTATE_LABEL[a]}
+              </option>
+            ))}
+          </select>
+          <button type="button" aria-label="Randomise" onClick={() => edit(randomAcid(Date.now(), current))} className={iconBtn}>
+            <Dices size={18} />
+          </button>
+          <button type="button" onClick={() => setKeyOpen(true)} className={`${iconBtn} capitalize`} aria-label="Key and scale lock">
+            {NOTE_NAMES[current.root]} {current.scale}
+          </button>
+          {lesson && (
+            <button type="button" onClick={() => setLessonOpen(true)} className={iconBtn}>
+              Lesson
+            </button>
+          )}
+        </div>
+        <div className="min-w-0 landscape:flex-1">
+          <Knobs pattern={current} onChange={(patch) => edit({ ...current, ...patch })} />
+        </div>
       </div>
+
+      <Sheet open={keyOpen} onOpenChange={setKeyOpen} title="Key">
+        <div className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-ink-muted">Root</span>
+            <select
+              value={current.root}
+              onChange={(e) => {
+                const root = Number(e.target.value);
+                edit({ ...current, root, steps: snapPattern(current.steps, root, current.scale) });
+              }}
+              className="field"
+            >
+              {NOTE_NAMES.slice(0, 12).map((n, i) => (
+                <option key={n} value={i}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-ink-muted">Scale lock (notes snap to it)</span>
+            <select
+              value={current.scale}
+              onChange={(e) => {
+                const scale = e.target.value as ScaleName;
+                edit({ ...current, scale, steps: snapPattern(current.steps, current.root, scale) });
+              }}
+              className="field capitalize"
+            >
+              {SCALE_NAMES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => setKeyOpen(false)} className="btn btn-primary flex min-h-11 px-4 font-semibold">
+            Done
+          </button>
+        </div>
+      </Sheet>
 
       <Sheet open={more} onOpenChange={setMore} title="Pattern">
         <div className="flex flex-col gap-4">
@@ -348,6 +378,6 @@ export function AcidEditor({
           </div>
         </Sheet>
       )}
-    </Landscape>
+    </FullScreen>
   );
 }

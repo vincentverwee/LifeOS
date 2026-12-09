@@ -27,10 +27,10 @@ export function Knobs({
   const [help, setHelp] = useState<Knob | null>(null);
   return (
     <div className="flex flex-col gap-1" data-no-rail>
-      <div className="flex items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1 landscape:flex-nowrap">
         {knobs.map((k) => (
-          <label key={k} className="flex min-w-0 flex-1 flex-col">
-            <button type="button" onClick={() => setHelp(help === k ? null : k)} className="text-left text-[11px] text-ink-muted">
+          <label key={k} className="flex min-w-0 basis-[calc((100%-1.5rem)/3)] flex-col landscape:flex-1 landscape:basis-auto">
+            <button type="button" onClick={() => setHelp(help === k ? null : k)} className="truncate text-left text-[11px] whitespace-nowrap text-ink-muted">
               {KNOB_HELP[k].label} <span aria-hidden="true">ⓘ</span>
             </button>
             <input
@@ -40,12 +40,12 @@ export function Knobs({
               value={pattern[k]}
               onChange={(e) => onChange({ [k]: Number(e.target.value) })}
               aria-label={KNOB_HELP[k].label}
-              className="h-8 w-full accent-primary"
+              className="h-10 w-full accent-primary landscape:h-8"
             />
           </label>
         ))}
         {wave && (
-          <div className="flex shrink-0 rounded-full border border-border p-0.5 text-xs" role="radiogroup" aria-label="Wave">
+          <div className="flex shrink-0 rounded-full border border-border p-0.5 text-xs portrait:ml-auto" role="radiogroup" aria-label="Wave">
             {(["saw", "square"] as Wave[]).map((w) => (
               <button
                 key={w}

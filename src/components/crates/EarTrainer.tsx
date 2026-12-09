@@ -23,7 +23,7 @@ import {
 import { saveTrainingRound } from "@/lib/actions/crates";
 import { AcidGrid } from "./AcidGrid";
 import { KNOB_HELP } from "./Knobs";
-import { Landscape } from "./Landscape";
+import { FullScreen } from "./FullScreen";
 import { useAcidSynth } from "./useAcidSynth";
 
 const TRAIN_BPM = 110;
@@ -122,8 +122,8 @@ function NotesTrainer({ level, unlocked, seed }: { level: number; unlocked: numb
   const btn = "btn btn-outline flex h-11 items-center justify-center gap-1 px-3 text-sm whitespace-nowrap";
 
   return (
-    <Landscape title="Ear training">
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto py-1" data-no-rail>
+    <FullScreen>
+      <div className="flex shrink-0 flex-wrap items-center gap-1 py-1" data-no-rail>
         <Link href="/crates/acid" aria-label="Close" className="btn btn-ghost flex h-11 w-11 items-center justify-center">
           <X size={18} />
         </Link>
@@ -174,7 +174,8 @@ function NotesTrainer({ level, unlocked, seed }: { level: number; unlocked: numb
         </div>
       </div>
       {error && <p className="text-sm text-critical">{error}</p>}
-      <div className="flex min-h-0 flex-1 flex-col justify-center pt-10">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-2">
+        <div className="my-auto">
         <AcidGrid
           steps={reveal ? round.target : round.answer}
           columns={lvl.length}
@@ -187,11 +188,12 @@ function NotesTrainer({ level, unlocked, seed }: { level: number; unlocked: numb
           onChange={(answer) => setRound({ ...round, answer })}
           onPreview={(s) => synth.playNote(36 + s.note + 12 * s.octave)}
         />
+        </div>
       </div>
       <p className="shrink-0 py-1 text-center text-[12px] text-ink-muted">
         Listen, then rebuild it: {["the notes", "notes and rests (– rest, ~ hold)", "notes, rests, accents and slides", "the whole line"][level - 1]}. Replay as often as you like.
       </p>
-    </Landscape>
+    </FullScreen>
   );
 }
 

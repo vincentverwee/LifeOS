@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { noteName, scaleNotes, type Gate, type ScaleName, type Step } from "@/lib/crates/acid";
 import type { StepMark } from "@/lib/crates/training";
 
@@ -65,7 +65,7 @@ export function AcidGrid({
   return (
     <div className="relative">
       {picking !== null && (
-        <div className="absolute inset-x-0 -top-1 z-10 flex -translate-y-full flex-wrap justify-center gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+        <div className="fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.5rem)] z-10 flex flex-wrap justify-center gap-1 rounded-xl border border-border bg-surface p-1.5 shadow-lg landscape:absolute landscape:inset-x-0 landscape:-top-1 landscape:bottom-auto landscape:-translate-y-full">
           {allowed.map((n) => (
             <button
               key={n}
@@ -89,7 +89,12 @@ export function AcidGrid({
           </button>
         </div>
       )}
-      <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} data-no-rail>
+      {/* Portrait: banks of 8 (two rows for 16 steps); landscape: every step in one row. */}
+      <div
+        className="grid grid-cols-[repeat(min(var(--cols),8),minmax(0,1fr))] gap-x-[3px] gap-y-3 landscape:grid-cols-[repeat(var(--cols),minmax(0,1fr))] landscape:gap-y-[3px]"
+        style={{ "--cols": columns } as CSSProperties}
+        data-no-rail
+      >
         {Array.from({ length: columns }, (_, i) => {
           const s = steps[i];
           const m = marks?.[i];
