@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // understand-anything's workspace (scratch copies of files)
+    ".ua/**",
   ]),
 ]);
 
