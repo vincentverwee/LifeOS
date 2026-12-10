@@ -189,6 +189,14 @@ export function formatHours(value: number): string {
   return `${hoursFormatter.format(value)} h`;
 }
 
+/** Hours as a clock duration: 2.5 → "2h30min", 0.5 → "30min", 3 → "3h". */
+export function formatDuration(hours: number): string {
+  const total = Math.round(hours * 60);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return h && m ? `${h}h${m}min` : h ? `${h}h` : `${m}min`;
+}
+
 /**
  * Parses typed study time into hours: "1,5", "1,5+2", "1:30", "90m", "1h30".
  * Returns null when the input isn't valid.

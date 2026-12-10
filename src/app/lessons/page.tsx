@@ -10,7 +10,7 @@ import { StudyHero, StudyPace, UpcomingExams } from "@/components/lessons/TodayC
 import { StudyEntryList } from "@/components/lessons/StudyEntryList";
 import { WeekLessons } from "@/components/lessons/LessonGrid";
 import { StudyPeriodSwitcher } from "@/components/lessons/StudyPeriodSwitcher";
-import { formatHours, formatLongDay } from "@/lib/format";
+import { formatDuration, formatLongDay } from "@/lib/format";
 import { formatMinutes, trackedTotals, weekStart } from "@/lib/lessons/tracked";
 
 export default async function LessonsTodayPage({ searchParams }: PageProps<"/lessons">) {
@@ -82,7 +82,7 @@ export default async function LessonsTodayPage({ searchParams }: PageProps<"/les
       <section className="rounded-2xl border border-border bg-surface">
         <div className="flex items-baseline justify-between gap-2 px-4 pt-4 pb-2">
           <h2 className="font-medium text-foreground">Studied today</h2>
-          <span className="font-mono text-sm tabular-nums text-ink-muted">{formatHours(stats.todayHours ?? 0)}</span>
+          <span className="font-mono text-sm tabular-nums text-ink-muted">{formatDuration(stats.todayHours ?? 0)}</span>
         </div>
         <StudyEntryList entries={todaysEntries} courses={period.courses} empty="Nothing logged today yet." />
         <Link href={`/lessons/log${query}`} className="btn btn-ghost mx-1 mb-2 inline-flex min-h-11 px-3 text-sm">

@@ -1,6 +1,6 @@
 import { formatKm, formatMinutes } from "@/lib/workouts/types";
 import type { MascotAnimal, MascotKind } from "@/components/icons/mascotProps";
-import { formatCurrency, formatHours, formatLiters, plural } from "@/lib/format";
+import { formatCurrency, formatDuration, formatLiters, plural } from "@/lib/format";
 import { mondayOf } from "@/lib/lessons/stats";
 import { litersOf, pintsOf } from "@/lib/monthStats";
 import { budgetOfDays, type BudgetRange } from "@/lib/push/window";
@@ -395,9 +395,9 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal, span: Span =
       speaker: say("lessons"),
       line,
       big: [
-        { value: formatHours(s.hours), label: target > 0 ? `of ${formatHours(target)}` : "studied" },
+        { value: formatDuration(s.hours), label: target > 0 ? `of ${formatDuration(target)}` : "studied" },
         ...(s.goalDays > 0 ? [{ value: `${s.atGoal} of ${s.goalDays}`, label: "days at the goal" }] : []),
-        { value: versus(s.hours, week.prevStudyHours, formatHours), label: "" },
+        { value: versus(s.hours, week.prevStudyHours, formatDuration), label: "" },
       ],
       bars: { labels, values: s.perDay, goal: s.goalHours, format: "hours" },
     });

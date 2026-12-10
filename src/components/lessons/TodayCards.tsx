@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Pace, PeriodStats, UpcomingExam } from "@/lib/lessons/stats";
-import { formatDate, formatHours } from "@/lib/format";
+import { formatDate, formatDuration, formatHours } from "@/lib/format";
 
 /** Seven small bars, Monday to Sunday, scaled to the daily goal. */
 export function WeekBars({ week, goal, todayKey }: { week: PeriodStats["week"]; goal: number; todayKey: string }) {
@@ -41,7 +41,7 @@ export function StudyHero({
     <section className="card p-5">
       <p className="text-sm font-medium text-ink-muted">{status}</p>
       <p className="mt-1 font-mono text-4xl font-semibold tabular-nums text-foreground">
-        {formatHours(today)} <span className="text-lg font-normal text-ink-muted">today</span>
+        {formatDuration(today)} <span className="text-lg font-normal text-ink-muted">today</span>
       </p>
       {inBlok && (
         <div className="mt-3">
@@ -54,14 +54,14 @@ export function StudyHero({
           <p className="mt-1.5 text-sm text-ink-muted">
             {today >= goal
               ? "Daily goal reached"
-              : `${formatHours(Math.round((goal - today) * 100) / 100)} to the ${formatHours(goal)} goal`}
+              : `${formatDuration(goal - today)} to the ${formatDuration(goal)} goal`}
           </p>
         </div>
       )}
       <div className="mt-5">
         <div className="mb-2 flex items-baseline justify-between text-sm">
           <span className="text-ink-muted">This week</span>
-          <span className="font-mono tabular-nums text-foreground">{formatHours(stats.weekHours)}</span>
+          <span className="font-mono tabular-nums text-foreground">{formatDuration(stats.weekHours)}</span>
         </div>
         <WeekBars week={stats.week} goal={goal} todayKey={todayKey} />
       </div>

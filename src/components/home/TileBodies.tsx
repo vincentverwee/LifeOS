@@ -15,7 +15,7 @@ import { budgetGlance, type BudgetGlance } from "@/lib/data/budgetGlance";
 import { getDueSubscriptions } from "@/lib/data/subscriptions";
 import { describeDue } from "@/lib/reminders/schedule";
 import { describeSince } from "@/lib/reminders/routines";
-import { formatCurrencyShort, formatHours } from "@/lib/format";
+import { formatCurrencyShort, formatDuration } from "@/lib/format";
 import { getDiaryGlance, memoryHeadline } from "@/lib/data/diary";
 import { describeYearsAgo, diaryBits, moodOf } from "@/lib/diary/onThisDay";
 import { getBeerGlance } from "@/lib/data/beer";
@@ -202,7 +202,7 @@ function LessonsWeek({ glance }: { glance: LessonsGlance }) {
       </div>
       <div className="mt-2 flex justify-between text-xs tabular-nums text-ink-muted">
         <span>This week</span>
-        <span>{formatHours(glance.weekHours)}</span>
+        <span>{formatDuration(glance.weekHours)}</span>
       </div>
     </div>
   );
@@ -268,8 +268,8 @@ async function LessonsTileBody({ todayKey }: { todayKey: string }) {
   return (
     <>
       <p className="text-[clamp(22px,18cqw,34px)] leading-tight font-semibold tracking-tight whitespace-nowrap tabular-nums text-foreground">
-        {formatHours(lessons.todayHours).replace(" h", "")}{" "}
-        <span className="text-[15px] font-medium tracking-normal text-ink-muted">h today</span>
+        {formatDuration(lessons.todayHours)}{" "}
+        <span className="text-[15px] font-medium tracking-normal text-ink-muted">today</span>
       </p>
       <p className="text-sm text-ink-muted">
         {lessons.status}

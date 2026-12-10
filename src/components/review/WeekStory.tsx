@@ -6,7 +6,7 @@ import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Mascot } from "@/components/icons/Mascot";
 import { saveWeekWin, type WinState } from "@/lib/actions/review";
-import { formatCurrency, formatHours } from "@/lib/format";
+import { formatCurrency, formatDuration } from "@/lib/format";
 import { MOODS } from "@/lib/diary/onThisDay";
 import { WIN_MAX, type StoryCard } from "@/lib/review/week";
 
@@ -202,7 +202,7 @@ function Bars({ bars }: { bars: NonNullable<StoryCard["bars"]> }) {
   const max = Math.max(...bars.values, bars.goal ?? 0) || 1;
   // A month: thin bars, a day number under every 7th.
   const many = bars.values.length > 7;
-  const fmt = (n: number) => (bars.format === "money" ? formatCurrency(n) : bars.format === "count" ? String(n) : formatHours(n));
+  const fmt = (n: number) => (bars.format === "money" ? formatCurrency(n) : bars.format === "count" ? String(n) : formatDuration(n));
   return (
     <div className="w-full max-w-xs">
       <div className={`relative flex h-24 items-end ${many ? "gap-0.5" : "gap-1.5"}`}>

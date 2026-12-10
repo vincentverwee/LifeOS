@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { dayKeyIn } from "@/lib/timeZone";
-import { dayKey, formatCurrency, formatHours } from "@/lib/format";
+import { dayKey, formatCurrency, formatDuration } from "@/lib/format";
 import { addDays, weekdayOf } from "@/lib/reminders/schedule";
 import { describeSince, isDue } from "@/lib/reminders/routines";
 import { getReminders } from "@/lib/data/reminders";
@@ -140,8 +140,8 @@ async function studyEvening(todayKey: string): Promise<PushPayload | null> {
   return {
     title: "Study",
     body: hours === 0
-      ? `Nothing logged today. Goal: ${formatHours(period.goalHours)}.`
-      : `${formatHours(hours)} of ${formatHours(period.goalHours)} today.`,
+      ? `Nothing logged today. Goal: ${formatDuration(period.goalHours)}.`
+      : `${formatDuration(hours)} of ${formatDuration(period.goalHours)} today.`,
     url: "/lessons/add",
     tag: "study-evening",
   };
@@ -225,7 +225,7 @@ async function weekReview(todayKey: string): Promise<PushPayload | null> {
     const study = studyWeek(days, period, period.entries);
     if (study.goalDays > 0) {
       lines.push(
-        `Studied ${formatHours(study.hours)} of ${formatHours(study.goalDays * period.goalHours)} · goal met ${study.atGoal} of ${study.goalDays} days`
+        `Studied ${formatDuration(study.hours)} of ${formatDuration(study.goalDays * period.goalHours)} · goal met ${study.atGoal} of ${study.goalDays} days`
       );
     }
   }
@@ -265,7 +265,7 @@ async function monthReview(todayKey: string): Promise<PushPayload | null> {
   const m = s.money;
   if (m.budget > 0) lines.push(`Spent ${formatCurrency(m.total)} of ${formatCurrency(m.budget)}`);
   else if (m.total > 0) lines.push(`Spent ${formatCurrency(m.total)}`);
-  if (s.study && s.study.hours > 0) lines.push(`Studied ${formatHours(s.study.hours)}`);
+  if (s.study && s.study.hours > 0) lines.push(`Studied ${formatDuration(s.study.hours)}`);
   if (s.beer.pints > 0) lines.push(`${Math.round(s.beer.pints * 10) / 10} pints`);
   if (s.workouts.sessions > 0) lines.push(`${s.workouts.sessions} ${s.workouts.sessions === 1 ? "workout" : "workouts"}`);
   if (s.diary.written > 0) lines.push(`Diary on ${s.diary.written} of ${s.days.length} days`);

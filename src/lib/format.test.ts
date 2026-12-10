@@ -4,6 +4,7 @@ import {
   dayKey,
   evaluateAmount,
   formatCurrency,
+  formatDuration,
   parseAmount,
   parseDateKey,
   parseHours,
@@ -135,5 +136,15 @@ describe("dayKey", () => {
 describe("formatCurrency", () => {
   it("formats euros the Belgian way", () => {
     expect(formatCurrency(1234.5)).toMatch(/^€\s1\.234,50$/);
+  });
+});
+
+describe("formatDuration", () => {
+  it("shows hours as h/min", () => {
+    expect(formatDuration(2.5)).toBe("2h30min");
+    expect(formatDuration(2.78)).toBe("2h47min");
+    expect(formatDuration(0.5)).toBe("30min");
+    expect(formatDuration(4)).toBe("4h");
+    expect(formatDuration(0)).toBe("0min");
   });
 });
