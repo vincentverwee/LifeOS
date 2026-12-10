@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStory, defaultWeek, parseWeek, studyWeek, summarizeWeek, weekDays, type WeekRaw } from "./week";
+import { buildStory, defaultMonth, defaultWeek, monthRange, parseMonth, parseWeek, prevMonth, studyWeek, summarizeWeek, weekDays, type WeekRaw } from "./week";
 
 const MONDAY = "2026-11-02";
 const SUNDAY = "2026-11-08";
@@ -237,5 +237,40 @@ describe("crates card", () => {
     const card = cards.find((c) => c.key === "crates")!;
     expect(card.speaker).toBe("DJ VYNNY");
     expect(card.list).toContain("Played Friday");
+  });
+});
+
+describe("month review", () => {
+  it("knows a month's days and the month before", () => {
+    expect(monthRange("2028-02")).toEqual({ first: "2028-02-01", last: "2028-02-29" });
+    expect(monthRange("2026-11")).toEqual({ first: "2026-11-01", last: "2026-11-30" });
+    expect(prevMonth("2026-01")).toBe("2025-12");
+  });
+
+  it("shows last month, or this one on its last day", () => {
+    expect(defaultMonth("2026-12-10")).toBe("2026-11");
+    expect(defaultMonth("2026-12-31")).toBe("2026-12");
+    expect(parseMonth("2026-12", "2026-12-10")).toBe("2026-12");
+    expect(parseMonth("2027-01", "2026-12-10")).toBeNull();
+    expect(parseMonth("2026-13", "2026-12-10")).toBeNull();
+  });
+
+  const month = (over: Partial<WeekRaw> = {}) =>
+    summarizeWeek(raw({ monday: "2026-11-01", end: "2026-11-30", todayKey: "2026-12-10", ...over }));
+
+  it("covers the whole month and scales the weekly workout goal", () => {
+    const m = month({ workoutGoal: 3, workouts: [{ date: "2026-11-20", activity: "Run", minutes: 30, km: 5 }] });
+    expect(m.days).toHaveLength(30);
+    expect(m.workouts.goal).toBe(13); // 3 × 30 / 7
+    expect(m.workouts.sessions).toBe(1);
+  });
+
+  it("speaks of the month and lists its wins at the end", () => {
+    const cards = buildStory(month({ expenses: [expense("2026-11-15", 40)], wins: ["Passed the exam"] }), "sheep", "month");
+    const money = cards.find((c) => c.key === "money")!;
+    expect(money.big.at(-1)!.value).toMatch(/^\+.* vs last month$/);
+    expect(money.bars!.values).toHaveLength(30);
+    expect(cards.at(-1)!.list).toEqual(["Passed the exam"]);
+    expect(cards.map((c) => c.line).join(" ")).not.toMatch(/\bweek\b/);
   });
 });

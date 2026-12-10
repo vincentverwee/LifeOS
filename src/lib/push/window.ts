@@ -11,6 +11,7 @@ export const WINDOW_HOURS: Record<TimedPushKind, number> = {
   "budget-evening": 3,
   "workout-goal": 3,
   week: 4, // Sundays only
+  month: 4, // the 1st only
 };
 
 /** Minutes after local midnight in `tz`. */
@@ -26,6 +27,7 @@ export function isKindDueNow(kind: TimedPushKind, minute: number, times: PushTim
   const from = minutesOf(times[kind] ?? defaultPushTime(kind));
   const to = Math.min(from + WINDOW_HOURS[kind] * 60, 24 * 60);
   if (minute < from || minute >= to) return false;
+  if (kind === "month") return todayKey.endsWith("-01");
   return kind !== "week" || weekdayOf(todayKey) === 0;
 }
 

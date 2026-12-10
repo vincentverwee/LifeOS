@@ -10,6 +10,28 @@ import { fraunces } from "@/components/home/fonts";
 import { heroPhoto, sectionPhoto, slotOf, type DaySlot } from "@/lib/homePhotos";
 import { logout } from "@/lib/actions/auth";
 import { authDisabled } from "@/lib/authToken";
+import { prevMonth } from "@/lib/review/week";
+
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+
+function ReviewCard({ href, title, sub }: { href: string; title: string; sub: string }) {
+  return (
+    <li>
+      <Link href={href} className="glass-card tap flex h-full items-center gap-4 p-4 hover:border-primary">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-muted text-primary">
+          <Mascot size={40} decorative />
+        </span>
+        <span className="flex flex-1 flex-col">
+          <span className="text-[17px] font-semibold text-foreground">{title}</span>
+          <span className="text-sm text-ink-muted">{sub}</span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-ink-muted">
+          ›
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 /** Sky colours for when there's no hero photo for this build/time. */
 const FALLBACK_SKY = "linear-gradient(to bottom, #1d2a22, #3b5a44 60%, #6f8f6a)";
@@ -35,6 +57,7 @@ export function HomeContent({
   slot?: DaySlot;
 }) {
   const hour = hourIn(tz);
+  const lastMonth = prevMonth(todayKey.slice(0, 7));
   const fact = getFactOfTheDay(todayKey, hour >= 12);
   // `slot` lets /preview show another time of day's photo.
   const hero = heroPhoto(slot ?? slotOf(hour), todayKey);
@@ -98,22 +121,14 @@ export function HomeContent({
         <ul className="grid grid-cols-1 gap-3 @xl:grid-cols-2">
           {sections[0] && tile(sections[0], 0)}
 
-          {/* The weekly review: a card on Sundays only (the link under the tiles is always there). */}
-          {weekdayOf(todayKey) === 0 && (
-            <li>
-              <Link href="/review" className="glass-card tap flex h-full items-center gap-4 p-4 hover:border-primary">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-muted text-primary">
-                  <Mascot size={40} decorative />
-                </span>
-                <span className="flex flex-1 flex-col">
-                  <span className="text-[17px] font-semibold text-foreground">Your week</span>
-                  <span className="text-sm text-ink-muted">This week, in a few taps.</span>
-                </span>
-                <span aria-hidden="true" className="text-xl text-ink-muted">
-                  ›
-                </span>
-              </Link>
-            </li>
+          {/* The reviews: a card on Sundays and the 1st–3rd of the month (the links under the tiles are always there). */}
+          {weekdayOf(todayKey) === 0 && <ReviewCard href="/review" title="Your week" sub="This week, in a few taps." />}
+          {Number(todayKey.slice(8)) <= 3 && (
+            <ReviewCard
+              href={`/review?month=${lastMonth}`}
+              title="Your month"
+              sub={`${monthName.format(new Date(`${lastMonth}-01T00:00:00Z`))}, in a few taps.`}
+            />
           )}
 
           {sections.slice(1).map((s, i) => tile(s, i + 1))}
@@ -123,6 +138,9 @@ export function HomeContent({
       <div className="flex justify-center gap-2">
         <Link href="/review" className="btn btn-ghost inline-flex min-h-11 px-5 text-sm">
           Your week
+        </Link>
+        <Link href={`/review?month=${lastMonth}`} className="btn btn-ghost inline-flex min-h-11 px-5 text-sm">
+          Your month
         </Link>
         <Link href="/settings" className="btn btn-ghost inline-flex min-h-11 px-5 text-sm">
           Settings

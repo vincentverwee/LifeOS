@@ -38,16 +38,28 @@ function toRawExpense(e: ExpenseRow): RawExpense {
   };
 }
 
+/** The days a review covers, and the days it is compared with. */
+export type ReviewSpan = { first: string; last: string; prevFirst: string; prevLast: string };
+
+/** A week from `monday`, compared with the week before. */
+export function weekSpan(monday: string): ReviewSpan {
+  return { first: monday, last: addDays(monday, 6), prevFirst: addDays(monday, -7), prevLast: addDays(monday, -1) };
+}
+
 /**
- * Everything the weekly review shows for the week from `monday` (up to today
- * for the running week), plus last week's same days for the comparisons.
- * One query per source, all on indexed date columns; never route geometry.
+ * Everything the review shows for the span (up to today for a running one),
+ * plus the previous span's same days for the comparisons (a month also loads
+ * its weekly wins). One query per source, all on indexed date columns; never
+ * route geometry.
  */
-export async function getWeekReview(monday: string, todayKey: string, tz: string): Promise<WeekSummary> {
-  const days = weekDays(monday, todayKey);
+export async function getReview(span: ReviewSpan, todayKey: string, tz: string, month = false): Promise<WeekSummary> {
+  const monday = span.first;
+  const days = weekDays(monday, todayKey, span.last);
   const lastDay = days.at(-1) ?? monday;
   const range = { gte: utc(monday), lte: utc(lastDay) };
-  const prevRange = { gte: utc(addDays(monday, -7)), lte: utc(addDays(lastDay, -7)) };
+  // The previous span's same number of days, so a running span compares fairly.
+  const prevLastDay = addDays(span.prevFirst, days.length - 1);
+  const prevRange = { gte: utc(span.prevFirst), lte: utc(prevLastDay < span.prevLast ? prevLastDay : span.prevLast) };
   const overlaps = { startDate: { lte: utc(lastDay) }, endDate: { gte: utc(monday) } };
 
   const [
@@ -75,6 +87,7 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
     djSets,
     acidPatterns,
     acidRounds,
+    wins,
   ] = await Promise.all([
     prisma.expense.findMany({ where: { date: range }, select: EXPENSE_SELECT }),
     prisma.expense.findMany({ where: { date: prevRange }, select: EXPENSE_SELECT }),
@@ -129,10 +142,19 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
       select: { createdAt: true },
     }),
     prisma.acidTrainingRound.count({ where: { playedOn: range } }),
+    // A month's wins: the weeks starting in it.
+    month
+      ? prisma.weekReview.findMany({
+          where: { weekStart: { gte: utc(monday), lte: utc(span.last) } },
+          orderBy: { weekStart: "asc" },
+          select: { win: true },
+        })
+      : Promise.resolve([]),
   ]);
 
   return summarizeWeek({
     monday,
+    end: span.last,
     todayKey,
     expenses: expenses.map(toRawExpense),
     prevExpenses: prevExpenses.map(toRawExpense),
@@ -178,5 +200,6 @@ export async function getWeekReview(monday: string, todayKey: string, tz: string
       rounds: acidRounds,
     },
     win: win?.win ?? null,
+    wins: wins.map((w) => w.win),
   });
 }

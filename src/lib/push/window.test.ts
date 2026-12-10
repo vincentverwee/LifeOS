@@ -39,6 +39,12 @@ describe("isKindDueNow", () => {
     expect(isKindDueNow("budget-evening", at(21), times, THURSDAY)).toBe(true);
   });
 
+  it("sends the month review only on the 1st", () => {
+    expect(isKindDueNow("month", at(10), {}, "2026-12-01")).toBe(true);
+    expect(isKindDueNow("month", at(9, 59), {}, "2026-12-01")).toBe(false);
+    expect(isKindDueNow("month", at(10), {}, "2026-12-02")).toBe(false);
+  });
+
   it("sends the week review only on Sundays, within its 4-hour window", () => {
     expect(WINDOW_HOURS.week).toBe(4);
     expect(isKindDueNow("week", at(19), {}, SUNDAY)).toBe(true);

@@ -35,9 +35,39 @@ export function parseWeek(raw: unknown, todayKey: string): string | null {
   return raw <= mondayOf(todayKey) ? raw : null;
 }
 
-/** The days of the week from `monday`, stopping at today for the running week. */
-export function weekDays(monday: string, todayKey: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d <= todayKey);
+/** The days from `first` to `last` (default: the week from `first`), stopping at today for the running span. */
+export function weekDays(first: string, todayKey: string, last = addDays(first, 6)): string[] {
+  const days: string[] = [];
+  for (let d = first; d <= last && d <= todayKey; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
+/* ---------- which month ---------- */
+
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** First and last day of a "YYYY-MM". */
+export function monthRange(month: string): { first: string; last: string } {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { first: `${month}-01`, last: `${month}-${String(last).padStart(2, "0")}` };
+}
+
+/** The month before a "YYYY-MM". */
+export function prevMonth(month: string): string {
+  return addDays(`${month}-01`, -1).slice(0, 7);
+}
+
+/** On the month's last day the month that's ending, any other day the last full one. */
+export function defaultMonth(todayKey: string): string {
+  const month = todayKey.slice(0, 7);
+  return monthRange(month).last === todayKey ? month : prevMonth(month);
+}
+
+/** A `?month=` value: a "YYYY-MM" no later than this month. */
+export function parseMonth(raw: unknown, todayKey: string): string | null {
+  if (typeof raw !== "string" || !MONTH.test(raw)) return null;
+  return raw <= todayKey.slice(0, 7) ? raw : null;
 }
 
 /* ---------- raw rows → week summary ---------- */
@@ -55,7 +85,10 @@ export type RawExpense = {
 export type RawStudyEntry = { date: string; hours: number; note: string | null };
 
 export type WeekRaw = {
+  /** The first day: a Monday for a week, the 1st for a month. */
   monday: string;
+  /** The last day; default the Sunday after `monday`. */
+  end?: string;
   todayKey: string;
   expenses: RawExpense[];
   prevExpenses: RawExpense[];
@@ -79,6 +112,8 @@ export type WeekRaw = {
   crates: { tracks: string[]; sets: string[]; patterns: number; rounds: number };
   workoutGoal: number | null;
   win: string | null;
+  /** A month's weekly wins. */
+  wins?: string[];
 };
 
 export type StudyWeek = {
@@ -148,6 +183,7 @@ export type WeekSummary = {
   };
   crates: { tracks: string[]; sets: string[]; patterns: number; rounds: number };
   win: string | null;
+  wins: string[];
 };
 
 function counted(names: string[]): { name: string; count: number }[] {
@@ -170,7 +206,7 @@ function beerOf(expenses: RawExpense[]) {
 const WASH_SOURCES = new Set(Object.values(WASH_ROUTINE_SOURCE));
 
 export function summarizeWeek(raw: WeekRaw): WeekSummary {
-  const days = weekDays(raw.monday, raw.todayKey);
+  const days = weekDays(raw.monday, raw.todayKey, raw.end);
   const inWeek = (d: string) => days.includes(d);
   const expenses = raw.expenses.filter((e) => inWeek(e.date));
 
@@ -247,12 +283,14 @@ export function summarizeWeek(raw: WeekRaw): WeekSummary {
         minutes: list.reduce((n, w) => n + w.minutes, 0),
         km: round2(list.reduce((n, w) => n + (w.km ?? 0), 0)),
         activities: counted(list.map((w) => w.activity)),
-        goal: raw.workoutGoal,
+        // The goal is per week: scaled to the span (a month ≈ 4.3 weeks).
+        goal: raw.workoutGoal === null ? null : Math.round((raw.workoutGoal * days.length) / 7),
         prevSessions: raw.prevWorkouts,
       };
     })(),
     crates: raw.crates,
     win: raw.win,
+    wins: raw.wins ?? [],
   };
 }
 
@@ -269,13 +307,13 @@ export type StoryCard = {
   quote?: string;
   /** Bars per day (Mon…), heights relative to the largest or the goal line. */
   bars?: { labels: string[]; values: number[]; goal?: number; format: "money" | "hours" | "count" };
-  moods?: (number | null)[];
+  moods?: { values: (number | null)[]; labels: string[] };
   /** The last card: the win of the week. */
   outro?: boolean;
 };
 
 /** Stable pick from `lines` for this week, so a reload says the same thing. */
-function pick(lines: string[], seed: string): string {
+function pickLine(lines: string[], seed: string): string {
   let h = 0;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return lines[h % lines.length];
@@ -285,11 +323,12 @@ function fill(line: string, values: Record<string, string>): string {
   return line.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 }
 
-function versus(now: number, before: number, unit: (n: number) => string): string {
-  if (before === 0 && now === 0) return "same as last week";
+export type Span = "week" | "month";
+
+function versusLast(now: number, before: number, unit: (n: number) => string, span: Span): string {
   const diff = round2(now - before);
-  if (diff === 0) return "same as last week";
-  return `${diff > 0 ? "+" : "−"}${unit(Math.abs(diff))} vs last week`;
+  if (diff === 0) return `same as last ${span}`;
+  return `${diff > 0 ? "+" : "−"}${unit(Math.abs(diff))} vs last ${span}`;
 }
 
 const ITEM_MAX = 32;
@@ -302,11 +341,14 @@ function shortList(items: string[]): string[] {
 
 const pints = (n: number) => plural(Math.round(n * 10) / 10, "pint", "pints");
 
-export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[] {
+export function buildStory(week: WeekSummary, animal: MascotAnimal, span: Span = "week"): StoryCard[] {
   const seed = (key: string) => `${week.monday}:${key}`;
-  const labels = week.days.map((d) => DAY_LABELS[(weekdayOf(d) + 6) % 7]);
+  const labels = span === "week" ? week.days.map((d) => DAY_LABELS[(weekdayOf(d) + 6) % 7]) : week.days.map((d) => String(Number(d.slice(8))));
   const cards: StoryCard[] = [];
   const say = (kind: Exclude<MascotKind, "plain">) => mascotName(kind, animal);
+  // The narration is written for a week; a month says the same with "month".
+  const pick = (lines: string[], s: string) => (span === "week" ? pickLine(lines, s) : pickLine(lines, s).replace(/\bweek\b/g, "month"));
+  const versus = (now: number, before: number, unit: (n: number) => string) => versusLast(now, before, unit, span);
 
   // Money
   const m = week.money;
@@ -369,7 +411,7 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[]
       wo.goal === null
         ? pick(["You got moving this week. Good stuff.", "Sweat, done. Nice work.", "Every session counts!"], seed("workouts"))
         : met
-          ? pick(["Goal smashed. That's the spirit!", "Every session in. I'm proud of you.", "Weekly goal: done. Rest well."], seed("workouts"))
+          ? pick(["Goal smashed. That's the spirit!", "Every session in. I'm proud of you.", "Goal: done. Rest well."], seed("workouts"))
           : pick(["Some good sessions. Next week we go again.", "Not quite the goal, but you showed up.", "A start! Let's build on it."], seed("workouts"));
     cards.push({
       key: "workouts",
@@ -415,7 +457,7 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[]
       kind: "beer",
       speaker: say("beer"),
       line: pick(
-        b.pints >= 8
+        b.pints >= (8 * week.days.length) / 7
           ? ["Quite the week at the bar!", "Cheers to a busy week of pints."]
           : ["Cheers! A few good pints.", "A nice pint or two this week."],
         seed("beer")
@@ -436,13 +478,15 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[]
       key: "diary",
       kind: "diary",
       speaker: say("diary"),
-      line: d.best ? pick(["My favourite bit this week:", "This one made me smile:"], seed("diary")) : "You kept the diary this week.",
+      line: d.best
+        ? pick(["My favourite bit this week:", "This one made me smile:"], seed("diary"))
+        : pick(["You kept the diary this week."], seed("diary")),
       quote: d.best ?? undefined,
       big: [
         { value: `${d.written} of ${week.days.length}`, label: "days written" },
         { value: plural(d.bits, "bit", "bits"), label: "in all" },
       ],
-      moods: d.moods.some((x) => x !== null) ? d.moods : undefined,
+      moods: d.moods.some((x) => x !== null) ? { values: d.moods, labels } : undefined,
     });
   }
 
@@ -538,16 +582,20 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal): StoryCard[]
     key: "intro",
     kind: "plain",
     speaker: null,
-    line: cards.length > 0 ? "Here's your week. Tap to go on." : "A quiet week: nothing logged.",
+    line: pick([cards.length > 0 ? "Here's your week. Tap to go on." : "A quiet week: nothing logged."], seed("intro")),
     big: [{ value: plural(cards.length, "part", "parts"), label: "to look back on" }],
   };
-  const outro: StoryCard = {
-    key: "outro",
-    kind: "plain",
-    speaker: null,
-    line: "And the win of the week?",
-    big: [],
-    outro: true,
-  };
+  const outro: StoryCard =
+    span === "week"
+      ? { key: "outro", kind: "plain", speaker: null, line: "And the win of the week?", big: [], outro: true }
+      : {
+          key: "outro",
+          kind: "plain",
+          speaker: null,
+          line: week.wins.length > 0 ? "Your wins this month:" : "No wins written down this month.",
+          big: [],
+          list: week.wins,
+          outro: true,
+        };
   return [intro, ...cards, outro];
 }

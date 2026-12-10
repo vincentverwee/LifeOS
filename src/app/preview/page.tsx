@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { BirthdayParty } from "@/components/home/BirthdayParty";
 import { HomeContent } from "@/components/home/HomeContent";
 import { QuickRail } from "@/components/home/QuickRail";
 import { hourIn, railSections, sectionsInOrder } from "@/components/home/TileBodies";
 import { cookies } from "next/headers";
 import { HOME_TILES_COOKIE } from "@/lib/homeTiles";
-import { birthdayNote } from "@/lib/birthday";
 import { getHomeAlerts } from "@/lib/data/homeAlerts";
 import { getHomeMoods } from "@/lib/data/homeMoods";
 import { dayKeyIn, getTimeZone } from "@/lib/today";
@@ -37,11 +35,9 @@ function Choice({ href, active, children }: { href: string; active: boolean; chi
 export default async function PreviewPage({ searchParams }: PageProps<"/preview">) {
   const params = await searchParams;
   const frame: Frame = params.frame === "full" ? "full" : "phone";
-  // ?birthday=1 plays the cat deployment's birthday party (src/lib/birthday.ts) whatever the date.
-  const birthday = params.birthday === "1";
   // ?slot=dawn|day|dusk|night shows the hero for another time of day.
   const slot = (["dawn", "day", "dusk", "night"] as const).find((x) => x === params.slot);
-  const q = (f: Frame, b: boolean) => `/preview?frame=${f}${b ? "&birthday=1" : ""}${slot ? `&slot=${slot}` : ""}`;
+  const q = (f: Frame) => `/preview?frame=${f}${slot ? `&slot=${slot}` : ""}`;
   const tz = await getTimeZone();
   const todayKey = dayKeyIn(tz);
   const tiles = (await cookies()).get(HOME_TILES_COOKIE)?.value;
@@ -64,19 +60,11 @@ export default async function PreviewPage({ searchParams }: PageProps<"/preview"
         </p>
         <div className="flex flex-wrap gap-2">
           <div className="flex flex-1 gap-1 rounded-full bg-surface-muted p-1 sm:max-w-sm">
-            <Choice href={q("phone", birthday)} active={frame === "phone"}>
+            <Choice href={q("phone")} active={frame === "phone"}>
               Phone frame
             </Choice>
-            <Choice href={q("full", birthday)} active={frame === "full"}>
+            <Choice href={q("full")} active={frame === "full"}>
               Full width
-            </Choice>
-          </div>
-          <div className="flex flex-1 gap-1 rounded-full bg-surface-muted p-1 sm:max-w-sm">
-            <Choice href={q(frame, false)} active={!birthday}>
-              Normal day
-            </Choice>
-            <Choice href={q(frame, true)} active={birthday}>
-              Birthday 🎂
             </Choice>
           </div>
         </div>
@@ -84,15 +72,11 @@ export default async function PreviewPage({ searchParams }: PageProps<"/preview"
 
       {frame === "phone" ? (
         // An iPhone-sized screen; Home scrolls inside it like on the phone.
-        <div className="relative mx-auto h-[796px] w-[390px] max-w-full overflow-hidden rounded-[2.5rem] border-8 border-foreground/80 bg-background shadow-xl">
-          {birthday && <BirthdayParty todayKey={todayKey} note={birthdayNote()} force contained />}
+        <div className="mx-auto h-[796px] w-[390px] max-w-full overflow-hidden rounded-[2.5rem] border-8 border-foreground/80 bg-background shadow-xl">
           {body}
         </div>
       ) : (
-        <>
-          {birthday && <BirthdayParty todayKey={todayKey} note={birthdayNote()} force />}
-          {body}
-        </>
+        body
       )}
     </div>
   );

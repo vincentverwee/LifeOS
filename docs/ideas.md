@@ -2,9 +2,9 @@
 
 Projects to pick up later, next one first.
 
-## Next up (picked 2026-11-08)
+## Done: Monthly mini-review
 
-- **Monthly mini-review**: like the weekly review (`/review`), told by the mascots on the 1st of the month, with month-on-month comparisons per section (spend vs budget, pints, study hours, km, Last done on-time share, outfits worn…). Could reuse `WeekStory` and the Sunday-push pattern.
+Built 2026-12-10: `/review?month=YYYY-MM`, the weekly review's cards over a whole month vs last month's same days, ending on the month's weekly wins; a "Monthly review" push on the 1st, a Home card on the 1st–3rd and a "Your month" link. Possible follow-ups: km driven and Last done on-time share cards (neither is in the weekly review yet).
 
 ## Done: Trip planning in Waypoint
 

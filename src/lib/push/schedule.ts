@@ -10,7 +10,9 @@ import { getAllPeriods, getPeriodData, getRunningPeriods } from "@/lib/data";
 import { budgetGlance } from "@/lib/data/budgetGlance";
 import { getStudyPlans, getStudyTimer, loadStudyPeriods } from "@/lib/data/lessons";
 import { computePeriodStats } from "@/lib/lessons/stats";
-import { studyWeek } from "@/lib/review/week";
+import { monthRange, prevMonth, studyWeek } from "@/lib/review/week";
+import { getReview } from "@/lib/data/review";
+import { FALLBACK_TZ } from "@/lib/timeZone";
 import { isPushKind, parsePushTimes, type PushPayload } from "@/lib/push/kinds";
 import { isKindDueNow, minuteIn, rentDateIn, weekBudget } from "@/lib/push/window";
 import { sendPush } from "@/lib/push/send";
@@ -250,6 +252,28 @@ async function weekReview(todayKey: string): Promise<PushPayload | null> {
   return { title: "Your week", body: lines.join("\n"), url: "/review", tag: "week" };
 }
 
+const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" });
+
+/** The 1st: last month in a few lines (the same numbers as /review?month=), each only when there's something. */
+async function monthReview(todayKey: string): Promise<PushPayload | null> {
+  const month = prevMonth(todayKey.slice(0, 7));
+  const { first, last } = monthRange(month);
+  const prev = monthRange(prevMonth(month));
+  // The timezone only nudges which day a moment-stamped row (tracks, reminders) falls on.
+  const s = await getReview({ first, last, prevFirst: prev.first, prevLast: prev.last }, todayKey, FALLBACK_TZ, true);
+  const lines: string[] = [];
+  const m = s.money;
+  if (m.budget > 0) lines.push(`Spent ${formatCurrency(m.total)} of ${formatCurrency(m.budget)}`);
+  else if (m.total > 0) lines.push(`Spent ${formatCurrency(m.total)}`);
+  if (s.study && s.study.hours > 0) lines.push(`Studied ${formatHours(s.study.hours)}`);
+  if (s.beer.pints > 0) lines.push(`${Math.round(s.beer.pints * 10) / 10} pints`);
+  if (s.workouts.sessions > 0) lines.push(`${s.workouts.sessions} ${s.workouts.sessions === 1 ? "workout" : "workouts"}`);
+  if (s.diary.written > 0) lines.push(`Diary on ${s.diary.written} of ${s.days.length} days`);
+  if (lines.length === 0) return null;
+  const name = monthName.format(new Date(`${first}T00:00:00Z`));
+  return { title: `Your ${name}`, body: lines.join("\n"), url: `/review?month=${month}`, tag: "month" };
+}
+
 /** The study timer and the workout session, each once it's been running for TIMER_NUDGE_HOURS. */
 async function timerNudges(now: Date): Promise<{ key: string; payload: PushPayload }[]> {
   const [timer, live] = await Promise.all([getStudyTimer(), getLiveWorkout()]);
@@ -337,6 +361,7 @@ export async function runPushSchedule(now = new Date()): Promise<PushRunResult> 
             "study-evening": studyEvening,
             "budget-evening": budgetEvening,
             week: weekReview,
+            month: monthReview,
             "workout-goal": workoutGoal,
           }[kind];
           let payload = await once(`${kind}:${todayKey}`, () => load(todayKey));

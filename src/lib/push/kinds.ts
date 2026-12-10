@@ -40,6 +40,12 @@ export const PUSH_KINDS = [
     description: "Sundays · this week's spending vs its share of the budget, study hours vs goal, Last done items done and due, subscriptions logged.",
   },
   {
+    key: "month",
+    label: "Monthly review",
+    time: "10:00",
+    description: "The 1st of the month · last month in a few lines: spending vs budget, study hours, pints, workouts, diary days.",
+  },
+  {
     key: "partner-study",
     label: "Partner studying",
     description: "When the other site's study timer starts (needs PARTNER_* set on both sites).",

@@ -10,12 +10,15 @@ import { formatCurrency, formatHours } from "@/lib/format";
 import { MOODS } from "@/lib/diary/onThisDay";
 import { WIN_MAX, type StoryCard } from "@/lib/review/week";
 
+type NavLink = { href: string; label: string };
+
 type Props = {
   cards: StoryCard[];
-  week: string;
+  /** The week's Monday; null for a month (no win to write, its weekly wins are listed). */
+  week: string | null;
   label: string;
-  prevWeek: string;
-  nextWeek: string | null;
+  prev: NavLink;
+  next: NavLink | null;
   win: string | null;
 };
 
@@ -26,7 +29,7 @@ const CLOSE_SWIPE = 90;
  * The weekly review as full-screen cards: tap the right of the screen (or →)
  * for the next card, the left (or ←) to go back; ✕, Esc or a swipe down closes.
  */
-export function WeekStory({ cards, week, label, prevWeek, nextWeek, win }: Props) {
+export function WeekStory({ cards, week, label, prev, next, win }: Props) {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
@@ -90,7 +93,7 @@ export function WeekStory({ cards, week, label, prevWeek, nextWeek, win }: Props
           ))}
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-ink-muted">Week of {label}</p>
+          <p className="text-sm font-medium text-ink-muted">{label}</p>
           <Link href="/" aria-label="Close" className="btn btn-ghost -mr-2 inline-flex h-11 w-11 items-center justify-center text-xl">
             ✕
           </Link>
@@ -112,7 +115,7 @@ export function WeekStory({ cards, week, label, prevWeek, nextWeek, win }: Props
           >
             {/* my-auto centres short cards; tall ones start at the top and scroll */}
             <div className="my-auto flex flex-col items-center gap-5 py-4">
-              <CardBody card={card} week={week} win={win} prevWeek={prevWeek} nextWeek={nextWeek} />
+              <CardBody card={card} week={week} win={win} prev={prev} next={next} />
             </div>
           </motion.section>
         </AnimatePresence>
@@ -142,14 +145,14 @@ function CardBody({
   card,
   week,
   win,
-  prevWeek,
-  nextWeek,
+  prev,
+  next,
 }: {
   card: StoryCard;
-  week: string;
+  week: string | null;
   win: string | null;
-  prevWeek: string;
-  nextWeek: string | null;
+  prev: NavLink;
+  next: NavLink | null;
 }) {
   return (
     <>
@@ -178,7 +181,7 @@ function CardBody({
       )}
 
       {card.bars && <Bars bars={card.bars} />}
-      {card.moods && <Moods moods={card.moods} />}
+      {card.moods && <Moods moods={card.moods.values} labels={card.moods.labels} />}
 
       {card.list && card.list.length > 0 && (
         <ul className="flex max-w-sm flex-wrap justify-center gap-1.5">
@@ -190,17 +193,19 @@ function CardBody({
         </ul>
       )}
 
-      {card.outro && <Outro week={week} win={win} prevWeek={prevWeek} nextWeek={nextWeek} />}
+      {card.outro && <Outro week={week} win={win} prev={prev} next={next} />}
     </>
   );
 }
 
 function Bars({ bars }: { bars: NonNullable<StoryCard["bars"]> }) {
   const max = Math.max(...bars.values, bars.goal ?? 0) || 1;
+  // A month: thin bars, a day number under every 7th.
+  const many = bars.values.length > 7;
   const fmt = (n: number) => (bars.format === "money" ? formatCurrency(n) : bars.format === "count" ? String(n) : formatHours(n));
   return (
     <div className="w-full max-w-xs">
-      <div className="relative flex h-24 items-end gap-1.5">
+      <div className={`relative flex h-24 items-end ${many ? "gap-0.5" : "gap-1.5"}`}>
         {bars.goal !== undefined && bars.goal > 0 && (
           <span
             aria-hidden="true"
@@ -210,17 +215,17 @@ function Bars({ bars }: { bars: NonNullable<StoryCard["bars"]> }) {
         )}
         {bars.values.map((v, i) => (
           <span
-            key={bars.labels[i]}
+            key={i}
             title={`${bars.labels[i]}: ${fmt(v)}`}
             className="flex-1 rounded-t-md bg-primary/85"
             style={{ height: `${Math.max(v > 0 ? 4 : 1, (v / max) * 100)}%`, opacity: v > 0 ? 1 : 0.25 }}
           />
         ))}
       </div>
-      <div className="mt-1 flex gap-1.5">
-        {bars.labels.map((l) => (
-          <span key={l} className="flex-1 text-center text-xs text-ink-muted">
-            {l}
+      <div className={`mt-1 flex ${many ? "gap-0.5" : "gap-1.5"}`}>
+        {bars.labels.map((l, i) => (
+          <span key={i} className="flex-1 overflow-visible text-center text-xs whitespace-nowrap text-ink-muted">
+            {!many || i % 7 === 0 ? l : ""}
           </span>
         ))}
       </div>
@@ -228,15 +233,15 @@ function Bars({ bars }: { bars: NonNullable<StoryCard["bars"]> }) {
   );
 }
 
-function Moods({ moods }: { moods: (number | null)[] }) {
-  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** A face per day; a month wraps into rows of 7. */
+function Moods({ moods, labels }: { moods: (number | null)[]; labels: string[] }) {
   return (
-    <div className="flex gap-2" aria-label="Mood per day">
+    <div className={moods.length > 7 ? "grid grid-cols-7 gap-x-2 gap-y-1" : "flex gap-2"} aria-label="Mood per day">
       {moods.map((m, i) => {
         const mood = MOODS.find((x) => x.value === m);
         return (
-          <div key={labels[i]} className="flex flex-col items-center gap-0.5">
-            <span className="text-2xl" title={mood?.label ?? "No mood"}>
+          <div key={i} className="flex flex-col items-center gap-0.5">
+            <span className={moods.length > 7 ? "text-xl" : "text-2xl"} title={mood?.label ?? "No mood"}>
               {mood?.face ?? "·"}
             </span>
             <span className="text-xs text-ink-muted">{labels[i]}</span>
@@ -247,33 +252,17 @@ function Moods({ moods }: { moods: (number | null)[] }) {
   );
 }
 
-function Outro({ week, win, prevWeek, nextWeek }: { week: string; win: string | null; prevWeek: string; nextWeek: string | null }) {
-  const [state, action, pending] = useActionState<WinState, FormData>(saveWeekWin, null);
+function Outro({ week, win, prev, next }: { week: string | null; win: string | null; prev: NavLink; next: NavLink | null }) {
   return (
     <div className="flex w-full max-w-sm flex-col gap-4" data-no-tap>
-      <form action={action} className="flex flex-col gap-2">
-        <input type="hidden" name="week" value={week} />
-        <input
-          name="win"
-          defaultValue={win ?? ""}
-          maxLength={WIN_MAX}
-          placeholder="Finally finished that essay…"
-          aria-label="Win of the week"
-          className="field min-h-11"
-        />
-        <button type="submit" disabled={pending} className="btn btn-primary inline-flex min-h-11 justify-center px-5 text-sm font-semibold">
-          {pending ? "Saving…" : "Save the win"}
-        </button>
-        {state?.ok === true && <p className="text-sm text-positive-text">{state.win ? "Saved. Well done!" : "Cleared."}</p>}
-        {state?.ok === false && <p className="text-sm text-critical">{state.error}</p>}
-      </form>
+      {week && <WinForm week={week} win={win} />}
       <div className="flex justify-between gap-2">
-        <Link href={`/review?week=${prevWeek}`} className="btn btn-outline inline-flex min-h-11 flex-1 justify-center px-3 text-sm">
-          ‹ Week before
+        <Link href={prev.href} className="btn btn-outline inline-flex min-h-11 flex-1 justify-center px-3 text-sm">
+          {prev.label}
         </Link>
-        {nextWeek && (
-          <Link href={`/review?week=${nextWeek}`} className="btn btn-outline inline-flex min-h-11 flex-1 justify-center px-3 text-sm">
-            Week after ›
+        {next && (
+          <Link href={next.href} className="btn btn-outline inline-flex min-h-11 flex-1 justify-center px-3 text-sm">
+            {next.label}
           </Link>
         )}
       </div>
@@ -281,5 +270,27 @@ function Outro({ week, win, prevWeek, nextWeek }: { week: string; win: string | 
         Done
       </Link>
     </div>
+  );
+}
+
+function WinForm({ week, win }: { week: string; win: string | null }) {
+  const [state, action, pending] = useActionState<WinState, FormData>(saveWeekWin, null);
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="week" value={week} />
+      <input
+        name="win"
+        defaultValue={win ?? ""}
+        maxLength={WIN_MAX}
+        placeholder="Finally finished that essay…"
+        aria-label="Win of the week"
+        className="field min-h-11"
+      />
+      <button type="submit" disabled={pending} className="btn btn-primary inline-flex min-h-11 justify-center px-5 text-sm font-semibold">
+        {pending ? "Saving…" : "Save the win"}
+      </button>
+      {state?.ok === true && <p className="text-sm text-positive-text">{state.win ? "Saved. Well done!" : "Cleared."}</p>}
+      {state?.ok === false && <p className="text-sm text-critical">{state.error}</p>}
+    </form>
   );
 }
