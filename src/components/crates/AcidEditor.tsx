@@ -38,7 +38,8 @@ const MUTATE_LABEL: Record<MutateAmount, string> = { 1: "Subtle", 2: "Medium", 3
  * shortcut: B lives in memory only (lost on reload); store a stepsB column if that's missed.
  */
 export function AcidEditor({
-  id: initialId,
+  id,
+  saved: initialSaved,
   initial,
   name: initialName,
   notes: initialNotes,
@@ -46,7 +47,8 @@ export function AcidEditor({
   crates,
   lesson,
 }: {
-  id: string | null;
+  id: string;
+  saved: boolean;
   initial: Pattern;
   name: string;
   notes: string | null;
@@ -56,7 +58,7 @@ export function AcidEditor({
 }) {
   const router = useRouter();
   const synth = useAcidSynth();
-  const [id, setId] = useState(initialId);
+  const [saved, setSaved] = useState(initialSaved);
   const [slots, setSlots] = useState<{ A: Pattern; B: Pattern | null }>({ A: initial, B: null });
   const [active, setActive] = useState<Slot>("A");
   const [history, setHistory] = useState<{ slot: Slot; pattern: Pattern; knob?: string }[]>([]);
@@ -65,14 +67,15 @@ export function AcidEditor({
   const [name, setName] = useState(initialName);
   const [notes, setNotes] = useState(initialNotes ?? "");
   const [crateId, setCrateId] = useState(initialCrate ?? "");
-  const [dirty, setDirty] = useState(initialId === null);
+  const [dirty, setDirty] = useState(!initialSaved);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
   // Landscape only: the bottom row shows tools or knobs, each with the full width.
   const [panel, setPanel] = useState<"tools" | "sound">("sound");
-  const [lessonOpen, setLessonOpen] = useState(lesson !== null);
+  // Only when starting a lesson; a saved lesson pattern opens straight to the grid (the Lesson button still shows it).
+  const [lessonOpen, setLessonOpen] = useState(lesson !== null && !initialSaved);
   const [paste, setPaste] = useState("");
   const [saving, start] = useTransition();
 
@@ -171,11 +174,7 @@ export function AcidEditor({
     start(async () => {
       const r = await savePattern({ id, name, notes, crateId: crateId || null, fromLesson: lesson?.id ?? null, pattern: A });
       if (!r.ok) return setError(r.error);
-      if (!id) {
-        setId(r.id);
-        // Not router.replace: a new page segment would remount and stop the music.
-        window.history.replaceState(window.history.state?.acidGuard ? { acidGuard: true } : null, "", `/crates/acid/${r.id}`);
-      }
+      setSaved(true);
       if (version.current !== asOf) return;
       setDirty(false);
       setStatus("Saved");
@@ -184,6 +183,11 @@ export function AcidEditor({
 
   const bpm = (d: number) => edit({ ...current, bpm: Math.min(MAX_BPM, Math.max(MIN_BPM, current.bpm + d)) });
   const iconBtn = "btn btn-ghost flex h-11 min-w-11 items-center justify-center gap-1 px-2 text-sm";
+  const undoButton = (
+    <button type="button" aria-label="Undo" disabled={history.length === 0} onClick={undo} className={`${iconBtn} disabled:opacity-30`}>
+      <Undo2 size={18} />
+    </button>
+  );
 
   return (
     <FullScreen>
@@ -291,7 +295,10 @@ export function AcidEditor({
 
       {/* Tools and knobs under the thumb: both in portrait, one at a time (full width) in landscape. */}
       <div className="flex shrink-0 flex-col gap-2 py-1 landscape:flex-row landscape:items-center landscape:gap-3">
-        <div className="hidden shrink-0 rounded-full border border-border p-0.5 landscape:flex" role="radiogroup" aria-label="Bottom panel" data-no-rail>
+        {/* Undo stays in reach in landscape whichever panel shows. */}
+        <div className="hidden shrink-0 items-center gap-1 landscape:flex" data-no-rail>
+          {undoButton}
+        <div className="flex rounded-full border border-border p-0.5" role="radiogroup" aria-label="Bottom panel">
           {(["tools", "sound"] as const).map((p) => (
             <button
               key={p}
@@ -305,10 +312,9 @@ export function AcidEditor({
             </button>
           ))}
         </div>
+        </div>
         <div className={`flex flex-wrap items-center gap-1 landscape:flex-1 landscape:flex-nowrap ${panel === "tools" ? "" : "landscape:hidden"}`} data-no-rail>
-          <button type="button" aria-label="Undo" disabled={history.length === 0} onClick={undo} className={`${iconBtn} disabled:opacity-30`}>
-            <Undo2 size={18} />
-          </button>
+          <span className="contents landscape:hidden">{undoButton}</span>
           <button
             type="button"
             onClick={() => {
@@ -441,7 +447,7 @@ export function AcidEditor({
               Load pasted pattern
             </button>
           </div>
-          {id && (
+          {saved && (
             <ConfirmButton
               className="flex min-h-11 w-full px-4 text-sm"
               onConfirm={() =>

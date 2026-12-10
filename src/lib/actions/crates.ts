@@ -430,7 +430,7 @@ export async function setSetTracks(setId: string, entries: { trackId: string; no
 // ── 303 patterns ──
 
 export type SavePatternInput = {
-  id: string | null;
+  id: string;
   name: string;
   notes: string | null;
   crateId: string | null;
@@ -452,14 +452,15 @@ export async function savePattern(input: SavePatternInput): Promise<{ ok: true; 
     notes: String(input.notes ?? "").trim().slice(0, MAX_NOTES) || null,
     crateId: input.crateId ? String(input.crateId) : null,
   };
+  // The editor page owns the id (a fresh UUID for a new pattern), so a retried first save can't make two.
+  const id = String(input.id ?? "");
+  if (!/^[\w-]{1,40}$/.test(id)) return { ok: false, error: "That pattern isn't valid." };
   try {
-    const id = input.id
-      ? (await prisma.acidPattern.update({ where: { id: String(input.id) }, data, select: { id: true } })).id
-      : (await prisma.acidPattern.create({ data: { ...data, fromLesson }, select: { id: true } })).id;
+    await prisma.acidPattern.upsert({ where: { id }, update: data, create: { ...data, id, fromLesson }, select: { id: true } });
     revalidate();
     return { ok: true, id };
   } catch (e) {
-    return knownError(e, { P2025: "That pattern no longer exists.", P2003: "That crate no longer exists." });
+    return knownError(e, { P2003: "That crate no longer exists." });
   }
 }
 
