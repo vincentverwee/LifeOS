@@ -21,8 +21,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except /login, Next internals and the PWA/static assets (incl. the
-    // service worker and its offline page, which must load without a session).
+    // service worker and its offline page, which must load without a session). Images only
+    // at the top level and in public's image folders: `/crates/acid/x.png` is a page.
     // /api/push/cron and /api/partner check their own secret (called by a scheduler / the other site).
-    "/((?!login|api/push/cron|api/partner|_next/static|_next/image|favicon\\.ico|icon|apple-icon|manifest\\.webmanifest|sw\\.js|offline\\.html|.*\\.(?:png|svg|ico|jpg|webp)$).*)",
+    "/((?!login|api/push/cron|api/partner|_next/static|_next/image|favicon\\.ico|icon|apple-icon|manifest\\.webmanifest|sw\\.js|offline\\.html|(?:hero/|photos/|breeds/)?[^/]+\\.(?:png|svg|ico|jpg|webp)$).*)",
   ],
 };

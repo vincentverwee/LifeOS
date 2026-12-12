@@ -145,7 +145,6 @@ const OUTFIT_SELECT = {
   name: true,
   notes: true,
   items: { select: { item: { select: ITEM_SELECT } } },
-  wears: { select: { wornOn: true, movedItemIds: true }, orderBy: { wornOn: "desc" as const } },
 } as const;
 
 type OutfitRow = {
@@ -153,34 +152,41 @@ type OutfitRow = {
   name: string;
   notes: string | null;
   items: { item: ItemRow }[];
-  wears: { wornOn: Date; movedItemIds: string[] }[];
 };
 
-function toOutfit(row: OutfitRow, todayKey: string): OutfitSummary {
-  const last = row.wears[0] ? dayKey(row.wears[0].wornOn) : null;
+function toOutfit(row: OutfitRow, wears: { count: number; lastOn: Date | null }, todayKey: string): OutfitSummary {
+  const last = wears.lastOn ? dayKey(wears.lastOn) : null;
   return {
     id: row.id,
     name: row.name,
     notes: row.notes,
     items: row.items.map((i) => toItem(i.item)).sort((a, b) => a.name.localeCompare(b.name)),
     lastWornOn: last,
-    wearCount: row.wears.length,
+    wearCount: wears.count,
     wornToday: last === todayKey,
   };
 }
 
 export async function getOutfits(todayKey: string): Promise<OutfitSummary[]> {
-  const rows = await prisma.outfit.findMany({ orderBy: [{ createdAt: "desc" }], select: OUTFIT_SELECT });
-  return rows.map((r) => toOutfit(r, todayKey));
+  // Wear counts and last days in one groupBy, not every wear row of every outfit.
+  const [rows, wears] = await Promise.all([
+    prisma.outfit.findMany({ orderBy: [{ createdAt: "desc" }], select: OUTFIT_SELECT }),
+    prisma.outfitWear.groupBy({ by: ["outfitId"], _count: { _all: true }, _max: { wornOn: true } }),
+  ]);
+  const byOutfit = new Map(wears.map((w) => [w.outfitId, { count: w._count._all, lastOn: w._max.wornOn }]));
+  return rows.map((r) => toOutfit(r, byOutfit.get(r.id) ?? { count: 0, lastOn: null }, todayKey));
 }
 
 export async function getOutfit(
   id: string,
   todayKey: string,
 ): Promise<(OutfitSummary & { wornDays: string[]; todayMovedIds: string[] }) | null> {
-  const row = await prisma.outfit.findUnique({ where: { id }, select: OUTFIT_SELECT });
+  const row = await prisma.outfit.findUnique({
+    where: { id },
+    select: { ...OUTFIT_SELECT, wears: { select: { wornOn: true, movedItemIds: true }, orderBy: { wornOn: "desc" } } },
+  });
   if (!row) return null;
-  const outfit = toOutfit(row, todayKey);
+  const outfit = toOutfit(row, { count: row.wears.length, lastOn: row.wears[0]?.wornOn ?? null }, todayKey);
   return {
     ...outfit,
     wornDays: row.wears.map((w) => dayKey(w.wornOn)),

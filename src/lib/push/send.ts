@@ -29,7 +29,8 @@ export async function sendPush(target: Target, payload: PushPayload): Promise<bo
     await webpush.sendNotification(
       { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
       JSON.stringify(payload),
-      { TTL: 4 * 60 * 60, urgency: "normal" }
+      // timeout: a stalled push service would otherwise hang the cron run with its key claimed
+      { TTL: 4 * 60 * 60, urgency: "normal", timeout: 10_000 }
     );
     return true;
   } catch (error) {

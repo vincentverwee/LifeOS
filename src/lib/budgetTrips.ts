@@ -35,10 +35,14 @@ export function validate(input: CreateTripInput): { ok: true; trip: ValidTrip } 
   };
 }
 
+const TRIP_LOCK_KEY = 7_311_003;
+
 export type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /** Trips can't overlap: on a shared day it would be unclear which one an expense belongs to. */
 export async function overlapError(tx: Tx, trip: ValidTrip, excludeId?: string): Promise<string | null> {
+  // Held until the transaction ends: two trip writes at once can't both see "no overlap".
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${TRIP_LOCK_KEY})`;
   const clash = await tx.trip.findFirst({
     where: {
       id: excludeId ? { not: excludeId } : undefined,

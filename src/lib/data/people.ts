@@ -69,16 +69,6 @@ function lastTripDay(trips: TripDates[], todayKey: string): Date | null {
   return best;
 }
 
-/** Finished workouts they were tagged on, up to today: only the newest day matters for contact. */
-function workoutContactSelect(todayKey: string) {
-  return {
-    where: { workout: { endedAt: { not: null }, date: { lte: new Date(`${todayKey}T00:00:00Z`) } } },
-    orderBy: { workout: { date: "desc" } },
-    take: 1,
-    select: { workout: { select: { date: true } } },
-  } as const;
-}
-
 type WorkoutDates = { workout: { date: Date } }[];
 
 /** The newest seen/message day, trip day or shared workout, whichever is latest (trips and workouts count as "seen"). */
@@ -171,17 +161,33 @@ function toSummary(
 
 /** Everyone, A–Z. Cached per request: Home asks for it twice (Reminders and People tiles). */
 export const getPeople = cache(async (todayKey: string): Promise<PersonSummary[]> => {
-  const rows = await prisma.person.findMany({
-    select: {
-      ...SUMMARY_SELECT,
-      seen: { orderBy: [{ seenOn: "desc" }, { createdAt: "desc" }], take: 1, select: { seenOn: true, kind: true } },
-      trips: TRIP_SELECT,
-      workouts: workoutContactSelect(todayKey),
-      _count: { select: { gifts: { where: { status: { not: "given" } } } } },
-    },
-  });
+  // The newest contact day and shared workout per person are picked in SQL: a nested
+  // `take: 1` isn't pushed into the query by Prisma, so it would load every row ever.
+  const [rows, seenRows, workoutRows] = await Promise.all([
+    prisma.person.findMany({
+      select: {
+        ...SUMMARY_SELECT,
+        trips: TRIP_SELECT,
+        _count: { select: { gifts: { where: { status: { not: "given" } } } } },
+      },
+    }),
+    prisma.$queryRaw<{ personId: string; day: string; kind: string }[]>`
+      SELECT DISTINCT ON ("personId") "personId", to_char("seenOn", 'YYYY-MM-DD') AS day, "kind" FROM "PersonSeen"
+      ORDER BY "personId", "seenOn" DESC, "createdAt" DESC`,
+    // Finished workouts they were tagged on, up to today.
+    prisma.$queryRaw<{ personId: string; day: string }[]>`
+      SELECT wp."personId", to_char(MAX(w."date"), 'YYYY-MM-DD') AS day
+      FROM "WorkoutPerson" wp JOIN "Workout" w ON w."id" = wp."workoutId"
+      WHERE w."endedAt" IS NOT NULL AND w."date" <= ${todayKey}::date
+      GROUP BY wp."personId"`,
+  ]);
+  const toDate = (day: string) => new Date(`${day}T00:00:00Z`);
+  const seen = new Map(seenRows.map((r) => [r.personId, { seenOn: toDate(r.day), kind: r.kind }]));
+  const workout = new Map(workoutRows.map((r) => [r.personId, [{ workout: { date: toDate(r.day) } }]]));
   return rows
-    .map((row) => toSummary(row, lastContact(row.seen[0], row.trips, row.workouts, todayKey), row._count.gifts, todayKey))
+    .map((row) =>
+      toSummary(row, lastContact(seen.get(row.id), row.trips, workout.get(row.id) ?? [], todayKey), row._count.gifts, todayKey)
+    )
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 });
 

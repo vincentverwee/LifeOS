@@ -38,6 +38,10 @@ export async function login(prev: LoginState, formData: FormData): Promise<Login
     return { error: "The passcode isn't configured on the server (APP_PASSWORD, 4–8 digits).", attempt };
   }
 
+  // Old failures fade: a typo weeks after a bad streak gets its free tries back.
+  await prisma.loginThrottle.deleteMany({
+    where: { id: THROTTLE_ID, updatedAt: { lt: new Date(Date.now() - 86_400_000) } },
+  });
   // Count the try before checking it, atomically: a burst of parallel guesses each
   // gets its own number, so only the first few are ever compared.
   const row = await prisma.loginThrottle.upsert({

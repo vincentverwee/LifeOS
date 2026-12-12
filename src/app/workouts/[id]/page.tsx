@@ -24,9 +24,10 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 export default async function WorkoutPage({ params }: PageProps<"/workouts/[id]">) {
   const { id } = await params;
-  const [workout, todayKey, allSets] = await Promise.all([getWorkout(id), getTodayKey(), getSetLites()]);
+  const [workout, todayKey] = await Promise.all([getWorkout(id), getTodayKey()]);
   if (!workout) notFound();
   if (!workout.endedAt) redirect("/workouts/session");
+  const allSets = await getSetLites({ exerciseIds: [...new Set(workout.sets.map((s) => s.exerciseId))] });
 
   const feel = moodOf(workout.feel);
   const tempo = workout.durationMin ? describeTempo(workout.activity.name, workout.distanceKm, workout.durationMin) : null;

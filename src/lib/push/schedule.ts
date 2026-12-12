@@ -317,8 +317,9 @@ async function claim(key: string): Promise<boolean> {
   try {
     await prisma.pushSent.create({ data: { key } });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") return false;
+    throw error;
   }
 }
 

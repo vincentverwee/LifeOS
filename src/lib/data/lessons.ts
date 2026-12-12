@@ -114,18 +114,25 @@ export async function loadStudyPeriods(
   todayKey: string,
   { peerEntries = false }: { peerEntries?: boolean } = {}
 ): Promise<LoadedStudyPeriods> {
-  const rows: (HeaderRow & { entries: { date: Date; hours: { toNumber(): number } }[] })[] = peerEntries
-    ? await prisma.studyPeriod.findMany({
-        orderBy: { startDate: "desc" },
-        include: {
-          entries: {
-            where: STUDY_ENTRY_WHERE,
-            orderBy: [{ date: "asc" }, { createdAt: "asc" }],
-            select: { date: true, hours: true },
-          },
-        },
-      })
-    : (await prisma.studyPeriod.findMany({ orderBy: { startDate: "desc" } })).map((p) => ({ ...p, entries: [] }));
+  // Peers only need hours per day: one summed row per period and day, not every entry.
+  const [headers, days] = await Promise.all([
+    prisma.studyPeriod.findMany({ orderBy: { startDate: "desc" } }),
+    peerEntries
+      ? prisma.studyEntry.groupBy({
+          by: ["periodId", "date"],
+          where: STUDY_ENTRY_WHERE,
+          _sum: { hours: true },
+          orderBy: [{ periodId: "asc" }, { date: "asc" }],
+        })
+      : [],
+  ]);
+  const entriesOf = new Map<string, { date: Date; hours: number }[]>();
+  for (const d of days) {
+    const list = entriesOf.get(d.periodId) ?? [];
+    list.push({ date: d.date, hours: d._sum.hours?.toNumber() ?? 0 });
+    entriesOf.set(d.periodId, list);
+  }
+  const rows = headers.map((p) => ({ ...p, entries: entriesOf.get(p.id) ?? [] }));
   const lean: StudyPeriod[] = rows.map((p) => ({
     ...toHeader(p),
     courses: [],
@@ -136,7 +143,7 @@ export async function loadStudyPeriods(
     entries: p.entries.map((e, i) => ({
       id: `${p.id}:${i}`,
       date: dayKey(e.date),
-      hours: e.hours.toNumber(),
+      hours: e.hours,
       courseId: null,
       note: null,
     })),

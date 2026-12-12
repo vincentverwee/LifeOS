@@ -205,7 +205,9 @@ export function computeMonthStats(month: Month, todayKey: string): MonthStats {
     });
   }
 
-  const avgPerDay = daysElapsed > 0 ? spent / daysElapsed : 0;
+  // Spend dated up to today only: an expense logged ahead for the 28th isn't part of the pace.
+  const spentSoFar = daysElapsed > 0 ? (daily[daysElapsed - 1].cumulative ?? 0) : 0;
+  const avgPerDay = daysElapsed > 0 ? spentSoFar / daysElapsed : 0;
   const expectedTotal = avgPerDay * daysInMonth;
 
   const spendDays = [...dayTotals.entries()].filter(([, total]) => total > 0);

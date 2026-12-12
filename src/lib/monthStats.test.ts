@@ -106,6 +106,14 @@ describe("computeMonthStats", () => {
     expect(stats.spent).toBe(19);
   });
 
+  it("keeps expenses dated after today out of the pace", () => {
+    const m = month({ bank: 1000, expenses: [expense("2026-11-01", 10), expense("2026-11-28", 300)] });
+    const stats = computeMonthStats(m, "2026-11-05");
+    expect(stats.avgPerDay).toBe(2);
+    expect(stats.expectedTotal).toBe(60);
+    expect(stats.spent).toBe(310);
+  });
+
   it("counts rent as still due on rent day, paid the day after", () => {
     const m = month({ bank: 1000, rent: 500, rentDay: 5 });
     expect(computeMonthStats(m, "2026-11-05").outlook.rentStillDue).toBe(500);

@@ -20,16 +20,23 @@ function toRoutine(row: {
 
 /** Every Last done item, due first then longest ago. */
 export async function getRoutines(todayKey: string): Promise<Routine[]> {
-  const rows = await prisma.routine.findMany({
-    select: {
-      id: true,
-      name: true,
-      everyDays: true,
-      source: true,
-      logs: { orderBy: { doneOn: "desc" }, take: RECENT, select: { doneOn: true } },
-    },
-  });
-  return rows.map(toRoutine).sort(compareRoutines(todayKey));
+  // The newest RECENT logs per item are picked in SQL: a nested `take` isn't pushed into
+  // the query by Prisma, so it would load every log ever (category-linked items have many).
+  const [rows, recent] = await Promise.all([
+    prisma.routine.findMany({ select: { id: true, name: true, everyDays: true, source: true } }),
+    prisma.$queryRaw<{ routineId: string; day: string }[]>`
+      SELECT "routineId", to_char("doneOn", 'YYYY-MM-DD') AS day FROM (
+        SELECT "routineId", "doneOn", row_number() OVER (PARTITION BY "routineId" ORDER BY "doneOn" DESC) AS n
+        FROM "RoutineLog"
+      ) logs WHERE n <= ${RECENT} ORDER BY "doneOn" DESC`,
+  ]);
+  const logs = new Map<string, { doneOn: Date }[]>();
+  for (const r of recent) {
+    const list = logs.get(r.routineId) ?? [];
+    list.push({ doneOn: new Date(`${r.day}T00:00:00Z`) });
+    logs.set(r.routineId, list);
+  }
+  return rows.map((row) => toRoutine({ ...row, logs: logs.get(row.id) ?? [] })).sort(compareRoutines(todayKey));
 }
 
 export type RoutineDetail = Routine & { logs: { id: string; doneOn: string }[] };

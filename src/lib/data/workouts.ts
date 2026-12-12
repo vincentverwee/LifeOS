@@ -166,10 +166,16 @@ async function loadWorkoutLites(from?: string): Promise<WorkoutLite[]> {
 }
 export const getWorkoutLites = cache(loadWorkoutLites);
 
-/** Every finished set as a value (reps or seconds), for bests and prefills. */
-export async function getSetLites(): Promise<(SetLite & { position: number })[]> {
+/** Every finished set as a value (reps or seconds), for bests and prefills; optionally only some exercises or workouts. */
+export async function getSetLites(
+  only: { exerciseIds?: string[]; workoutIds?: string[] } = {}
+): Promise<(SetLite & { position: number })[]> {
   const rows = await prisma.workoutSet.findMany({
-    where: { workout: FINISHED },
+    where: {
+      workout: FINISHED,
+      ...(only.exerciseIds && { exerciseId: { in: only.exerciseIds } }),
+      ...(only.workoutIds && { workoutId: { in: only.workoutIds } }),
+    },
     // Newest start first: sorts by day are stable, so on a day with two workouts the later
     // one stays first ("last time" = the later one, as in the live session's lastValues).
     orderBy: { workout: { startedAt: "desc" } },
@@ -195,7 +201,13 @@ export async function getSetLites(): Promise<(SetLite & { position: number })[]>
 
 /** Last time's sets per exercise (from the newest finished workout that had it), to prefill forms. */
 export async function getLastSets(): Promise<Record<string, number[]>> {
-  const sets = await getSetLites();
+  // Only the newest finished workout per exercise is needed, not every set ever logged.
+  const newest = await prisma.$queryRaw<{ workoutId: string }[]>`
+    SELECT DISTINCT ON (s."exerciseId") s."workoutId" FROM "WorkoutSet" s
+    JOIN "Workout" w ON w."id" = s."workoutId"
+    WHERE w."endedAt" IS NOT NULL
+    ORDER BY s."exerciseId", w."startedAt" DESC`;
+  const sets = await getSetLites({ workoutIds: [...new Set(newest.map((r) => r.workoutId))] });
   const ids = [...new Set(sets.map((s) => s.exerciseId))];
   return Object.fromEntries(ids.map((id) => [id, lastSetsFor(sets, id)]));
 }

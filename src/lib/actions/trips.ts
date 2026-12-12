@@ -42,7 +42,6 @@ export async function updateTrip(input: CreateTripInput & { id: string }): Promi
   if (!valid.ok) return valid;
   const { startDate, endDate } = valid.trip;
 
-  // One transaction, so an expense can't be added outside the new dates between check and write.
   const result = await prisma.$transaction(async (tx): Promise<TripResult> => {
     const existing = await tx.trip.findUnique({ where: { id: input.id }, select: { id: true } });
     if (!existing) return { ok: false, error: "That trip no longer exists." };

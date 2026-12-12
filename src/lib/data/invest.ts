@@ -109,12 +109,11 @@ export type InvestGlance = {
 
 /** True when an active savings account has no balance typed in within SAVINGS_NUDGE_DAYS. */
 async function savingsStale(todayKey: string): Promise<boolean> {
-  const accounts = await prisma.savingsAccount.findMany({
-    where: { isArchived: false },
-    select: { balances: { orderBy: { date: "desc" }, take: 1, select: { date: true } } },
+  const since = new Date(`${addDays(todayKey, -SAVINGS_NUDGE_DAYS)}T00:00:00Z`);
+  const stale = await prisma.savingsAccount.count({
+    where: { isArchived: false, balances: { none: { date: { gte: since } } } },
   });
-  const since = addDays(todayKey, -SAVINGS_NUDGE_DAYS);
-  return accounts.some((a) => !a.balances[0] || dayKey(a.balances[0].date) < since);
+  return stale > 0;
 }
 
 /**

@@ -40,9 +40,14 @@ function money(raw: unknown, max: number): number | null {
   return n !== null && n >= 0 && n <= max ? Math.round(n * 100) / 100 : null;
 }
 
+/** Trade writes take this lock, so two devices selling at once can't both pass the oversell check. */
+const TRADE_LOCK_KEY = 7_311_002;
+
+type Db = Pick<typeof prisma, "investmentTx">;
+
 /** Replays the fund's trades with `next` in place of `replaceId` (or without it when null). */
-async function oversellError(instrumentId: string, replaceId: string | null, next: Trade | null): Promise<string | null> {
-  const rows = await prisma.investmentTx.findMany({ where: { instrumentId } });
+async function oversellError(db: Db, instrumentId: string, replaceId: string | null, next: Trade | null): Promise<string | null> {
+  const rows = await db.investmentTx.findMany({ where: { instrumentId } });
   const trades = rows.map(toTrade).filter((t) => t.id !== replaceId);
   if (next) trades.push(next);
   const bad = firstOversell(trades);
@@ -83,22 +88,26 @@ export async function saveTrade(_prev: FormState, formData: FormData): Promise<F
   }
 
   const trade: Trade = { id: id ?? "new", instrumentId, date, type, units, price, amount, fees, tax, note: note || null };
-  if (id) {
-    const old = await prisma.investmentTx.findUnique({ where: { id }, select: { instrumentId: true } });
-    if (!old) return { ok: false, error: "That trade was deleted in the meantime." };
-    // Moving a trade to another fund must also leave the old fund consistent.
-    if (old.instrumentId !== instrumentId) {
-      const err = await oversellError(old.instrumentId, id, null);
-      if (err) return { ok: false, error: err };
-    }
-  }
-  const err = await oversellError(instrumentId, id, trade);
-  if (err) return { ok: false, error: err };
-
   const data = { instrumentId, date: utc(date), type, units, price, amount, fees, tax, note: note || null };
   let savedId: string;
   try {
-    savedId = id ? (await prisma.investmentTx.update({ where: { id }, data })).id : (await prisma.investmentTx.create({ data })).id;
+    const saved = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${TRADE_LOCK_KEY})`;
+      if (id) {
+        const old = await tx.investmentTx.findUnique({ where: { id }, select: { instrumentId: true } });
+        if (!old) return { error: "That trade was deleted in the meantime." };
+        // Moving a trade to another fund must also leave the old fund consistent.
+        if (old.instrumentId !== instrumentId) {
+          const err = await oversellError(tx, old.instrumentId, id, null);
+          if (err) return { error: err };
+        }
+      }
+      const err = await oversellError(tx, instrumentId, id, trade);
+      if (err) return { error: err };
+      return { id: id ? (await tx.investmentTx.update({ where: { id }, data })).id : (await tx.investmentTx.create({ data })).id };
+    });
+    if ("error" in saved) return { ok: false, error: saved.error ?? "" };
+    savedId = saved.id;
   } catch (e) {
     return knownError(e, { P2025: "That trade was deleted in the meantime.", P2003: "That fund was deleted in the meantime." });
   }
@@ -113,11 +122,15 @@ export async function saveTrade(_prev: FormState, formData: FormData): Promise<F
 
 export async function deleteTrade(id: string): Promise<Result> {
   await requireAuth();
-  const row = await prisma.investmentTx.findUnique({ where: { id }, select: { instrumentId: true } });
-  if (!row) return { ok: true };
-  const err = await oversellError(row.instrumentId, id, null);
+  const err = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${TRADE_LOCK_KEY})`;
+    const row = await tx.investmentTx.findUnique({ where: { id }, select: { instrumentId: true } });
+    if (!row) return null;
+    const err = await oversellError(tx, row.instrumentId, id, null);
+    if (!err) await tx.investmentTx.deleteMany({ where: { id } });
+    return err;
+  });
   if (err) return { ok: false, error: `Can't delete: ${err.charAt(0).toLowerCase()}${err.slice(1)}` };
-  await prisma.investmentTx.deleteMany({ where: { id } });
   revalidate();
   return { ok: true };
 }
