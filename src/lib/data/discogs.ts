@@ -29,9 +29,12 @@ async function discogs(path: string, params: Record<string, string> = {}): Promi
 
 /** Releases with this artist and a track (track form) or record title (vinyl form). */
 export async function searchReleases(q: { artist: string; track?: string; release?: string }): Promise<DiscogsHit[]> {
-  return parseDiscogs(
+  const hits = parseDiscogs(
     await discogs("/database/search", { type: "release", per_page: "6", artist: q.artist, track: q.track ?? "", release_title: q.release ?? "" }),
   );
+  // `artist` is the release's artist, so a track on a "Various" compilation only turns up in a free-text search.
+  if (hits.length || !q.track) return hits;
+  return parseDiscogs(await discogs("/database/search", { type: "release", per_page: "6", q: `${q.artist} ${q.track}`.trim() }));
 }
 
 export async function getRelease(id: number): Promise<DiscogsRelease | null> {
