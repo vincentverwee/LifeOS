@@ -10,12 +10,12 @@ import { dayOfTrip, diaryBits, sameDayInPastYears } from "@/lib/diary/onThisDay"
 
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 
-export type DiaryRow = { id: string; date: string; text: string; mood: number | null };
+export type DiaryRow = { id: string; date: string; text: string; mood: number | null; sleepHours: number | null; energy: number | null };
 
-const ROW_SELECT = { id: true, date: true, text: true, mood: true } as const;
+const ROW_SELECT = { id: true, date: true, text: true, mood: true, sleepHours: true, energy: true } as const;
 
-function toRow(r: { id: string; date: Date; text: string; mood: number | null }): DiaryRow {
-  return { id: r.id, date: dayKey(r.date), text: r.text, mood: r.mood };
+function toRow(r: Omit<DiaryRow, "date"> & { date: Date }): DiaryRow {
+  return { ...r, date: dayKey(r.date) };
 }
 
 export async function getDiaryEntry(dateKey: string): Promise<DiaryRow | null> {
@@ -212,7 +212,8 @@ export async function getOnThisDay(dateKey: string): Promise<Memory[]> {
 
 /** One short line for a memory, for the Home tile: the day's last diary bit first, else what was logged. */
 export function memoryHeadline(m: Memory): string {
-  if (m.entry) return diaryBits(m.entry.text).at(-1) ?? "";
+  const bit = m.entry && diaryBits(m.entry.text).at(-1);
+  if (bit) return bit;
   const trip = m.trips[0];
   if (trip) return `Day ${trip.day} of ${trip.title}${trip.stop ? ` · ${trip.stop}` : ""}`;
   if (m.beer) {

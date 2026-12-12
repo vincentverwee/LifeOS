@@ -206,13 +206,14 @@ export const CHECKS: Check[] = [
     label: "Study plan items with neither course nor note, or a note that's too long",
     fix: "Fix those study plan items first.",
   },
-  // A diary day is 1–2000 characters (bits of ≤ 280 on their own lines), the mood 1–5 or empty.
+  // A diary day is ≤ 2000 characters (bits of ≤ 280 on their own lines) and empty only with a check-in;
+  // mood and energy 1–5, sleep 0–16 h in half hours, each or empty.
   {
     name: "diary_entry",
     table: "DiaryEntry",
-    check: `(char_length(btrim("text")) BETWEEN 1 AND 2000 AND ("mood" IS NULL OR "mood" BETWEEN 1 AND 5))`,
-    columns: "id, date, mood",
-    label: "Diary entries that are empty or too long, or have an invalid mood",
+    check: `(char_length("text") <= 2000 AND (char_length(btrim("text")) >= 1 OR "mood" IS NOT NULL OR "sleepHours" IS NOT NULL OR "energy" IS NOT NULL) AND ("mood" IS NULL OR "mood" BETWEEN 1 AND 5) AND ("energy" IS NULL OR "energy" BETWEEN 1 AND 5) AND ("sleepHours" IS NULL OR ("sleepHours" BETWEEN 0 AND 16 AND "sleepHours" * 2 = floor("sleepHours" * 2))))`,
+    columns: 'id, date, mood, "sleepHours", energy',
+    label: "Diary entries that are empty or too long, or have an invalid mood, energy or sleep",
     fix: "Fix those diary entries first.",
   },
   // The weekly review's win: 1–280 characters, keyed by a Monday.

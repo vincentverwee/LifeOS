@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanBit, dayOfTrip, describeYearsAgo, diaryBits, isMood, moodOf, sameDayInPastYears } from "./onThisDay";
+import { checkInLine, cleanBit, dayOfTrip, describeYearsAgo, diaryBits, isMood, isSleep, moodOf, sameDayInPastYears } from "./onThisDay";
 
 describe("sameDayInPastYears", () => {
   it("lists the same day in earlier years, newest first", () => {
@@ -74,5 +74,19 @@ describe("diaryBits", () => {
 describe("cleanBit", () => {
   it("collapses whitespace and line breaks into single spaces", () => {
     expect(cleanBit("  one\n two   three ")).toBe("one two three");
+  });
+});
+
+describe("sleep + energy", () => {
+  it("takes half hours from 0 to 16", () => {
+    expect([0, 7.5, 16].every(isSleep)).toBe(true);
+    expect([-0.5, 7.25, 16.5, NaN].some(isSleep)).toBe(false);
+  });
+
+  it("writes one line for what was logged", () => {
+    expect(checkInLine(7.5, 4)).toBe("Slept 7½ h · energy good");
+    expect(checkInLine(8, null)).toBe("Slept 8 h");
+    expect(checkInLine(null, 1)).toBe("Energy drained");
+    expect(checkInLine(null, null)).toBe("");
   });
 });

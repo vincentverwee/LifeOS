@@ -36,6 +36,31 @@ export function isMood(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 }
 
+export const ENERGY = ["Drained", "Low", "Okay", "Good", "Buzzing"] as const;
+
+/** Sleep is logged in half hours, 0–16. */
+export const MAX_SLEEP = 16;
+
+export function isSleep(value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= MAX_SLEEP && Number.isInteger(value * 2);
+}
+
+/** 7.5 → "7½ h". */
+export function formatSleep(hours: number): string {
+  return `${Math.floor(hours)}${hours % 1 ? "½" : ""} h`;
+}
+
+/** "Slept 7½ h · energy good", or "" when neither is logged. */
+export function checkInLine(sleepHours: number | null, energy: number | null): string {
+  return [
+    sleepHours !== null ? `Slept ${formatSleep(sleepHours)}` : "",
+    isMood(energy) ? `energy ${ENERGY[energy - 1].toLowerCase()}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ")
+    .replace(/^e/, "E");
+}
+
 function key(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }

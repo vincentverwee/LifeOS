@@ -499,12 +499,13 @@ async function DiaryTileBody({ todayKey }: { todayKey: string }) {
   const days = weekOf(todayKey);
   const mood = moodOf(today?.mood);
   const headline = memory && memoryHeadline(memory);
+  const lastBit = today && diaryBits(today.text).at(-1);
   return (
     <>
-      {today ? (
+      {lastBit ? (
         <p className="line-clamp-3 font-[family-name:var(--font-fraunces)] text-lg leading-snug text-foreground">
           {mood && <span className="mr-1.5">{mood.face}</span>}
-          {diaryBits(today.text).at(-1)}
+          {lastBit}
         </p>
       ) : (
         <>

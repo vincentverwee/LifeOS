@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateKey } from "@/lib/format";
 import { getTodayKey } from "@/lib/today";
-import { cleanBit, diaryBits, isMood, MAX_BIT_LENGTH, MAX_DIARY_LENGTH } from "@/lib/diary/onThisDay";
+import { cleanBit, diaryBits, isMood, isSleep, MAX_BIT_LENGTH, MAX_DIARY_LENGTH } from "@/lib/diary/onThisDay";
 
 export type DiaryFormState = { ok: true; at: number } | { ok: false; error: string } | null;
 
@@ -24,26 +24,16 @@ async function readDate(formData: FormData): Promise<{ date: string } | { error:
   return { date };
 }
 
-function readMood(formData: FormData): { mood: number | null } | { error: string } {
-  const raw = String(formData.get("mood") ?? "");
-  const mood = raw ? Number(raw) : null;
-  if (mood !== null && !isMood(mood)) return { error: "That mood isn't valid." };
-  return { mood };
-}
-
 const tooLong = `That day is full (${MAX_DIARY_LENGTH} characters). Edit it to make room.`;
 
 /**
  * Adds one bit to the end of a day (a new line in its text), creating the day if needed.
- * A mood sent along is only used when the day is new (a mood on an existing day is set
- * straight away by `setDiaryMood`).
+ * Mood, sleep and energy are saved on their own by `setDiaryCheckIn`.
  */
 export async function addDiaryBit(_prev: DiaryFormState, formData: FormData): Promise<DiaryFormState> {
   await requireAuth();
   const d = await readDate(formData);
   if ("error" in d) return { ok: false, error: d.error };
-  const m = readMood(formData);
-  if ("error" in m) return { ok: false, error: m.error };
 
   const bit = cleanBit(String(formData.get("text") ?? ""));
   if (!bit) return { ok: false, error: "Write something first." };
@@ -52,7 +42,7 @@ export async function addDiaryBit(_prev: DiaryFormState, formData: FormData): Pr
   const date = utc(d.date);
   const full = await prisma.$transaction(async (tx) => {
     // A new day: created in one go (another device creating it at the same moment is skipped).
-    const { count } = await tx.diaryEntry.createMany({ data: [{ date, text: bit, mood: m.mood }], skipDuplicates: true });
+    const { count } = await tx.diaryEntry.createMany({ data: [{ date, text: bit }], skipDuplicates: true });
     if (count === 1) return false;
     // An existing day: lock its row first, so two devices adding at once both keep their bit.
     await tx.$queryRaw`SELECT 1 FROM "DiaryEntry" WHERE "date" = ${d.date}::date FOR UPDATE`;
@@ -68,16 +58,22 @@ export async function addDiaryBit(_prev: DiaryFormState, formData: FormData): Pr
   return { ok: true, at: Date.now() };
 }
 
-/** Rewrites a whole day: its bits one per line, and the mood. */
+/** Rewrites a whole day's bits, one per line. Emptying them keeps the day only if it has a check-in. */
 export async function saveDiaryEntry(_prev: DiaryFormState, formData: FormData): Promise<DiaryFormState> {
   await requireAuth();
   const d = await readDate(formData);
   if ("error" in d) return { ok: false, error: d.error };
-  const m = readMood(formData);
-  if ("error" in m) return { ok: false, error: m.error };
 
   const bits = diaryBits(String(formData.get("text") ?? ""));
-  if (bits.length === 0) return { ok: false, error: "Write something first, or delete the day." };
+  if (bits.length === 0) {
+    const { count } = await prisma.diaryEntry.updateMany({
+      where: { date: utc(d.date), OR: [{ mood: { not: null } }, { sleepHours: { not: null } }, { energy: { not: null } }] },
+      data: { text: "" },
+    });
+    if (count === 0) return { ok: false, error: "Write something first, or delete the day." };
+    revalidate();
+    return { ok: true, at: Date.now() };
+  }
   if (bits.some((b) => b.length > MAX_BIT_LENGTH)) {
     return { ok: false, error: `Keep each line to ${MAX_BIT_LENGTH} characters.` };
   }
@@ -86,20 +82,40 @@ export async function saveDiaryEntry(_prev: DiaryFormState, formData: FormData):
 
   await prisma.diaryEntry.upsert({
     where: { date: utc(d.date) },
-    create: { date: utc(d.date), text, mood: m.mood },
-    update: { text, mood: m.mood },
+    create: { date: utc(d.date), text },
+    update: { text },
   });
   revalidate();
   return { ok: true, at: Date.now() };
 }
 
-/** Sets (or clears) the mood of a day that already has something written; otherwise does nothing. */
-export async function setDiaryMood(formData: FormData): Promise<void> {
+const CHECK_IN = { mood: isMood, energy: isMood, sleepHours: isSleep } as const;
+export type CheckInField = keyof typeof CHECK_IN;
+
+/**
+ * Sets (or clears, with an empty value) a day's mood, energy or sleep at once, creating the day
+ * with no bits yet if needed. Clearing the last of a day with no bits deletes the day.
+ */
+export async function setDiaryCheckIn(formData: FormData): Promise<void> {
   await requireAuth();
   const d = await readDate(formData);
-  const m = readMood(formData);
-  if ("error" in d || "error" in m) return;
-  await prisma.diaryEntry.updateMany({ where: { date: utc(d.date) }, data: { mood: m.mood } });
+  const field = String(formData.get("field")) as CheckInField;
+  if ("error" in d || !Object.hasOwn(CHECK_IN, field)) return;
+  const raw = String(formData.get("value") ?? "");
+  const value = raw ? Number(raw) : null;
+  if (value !== null && !CHECK_IN[field](value)) return;
+
+  const date = utc(d.date);
+  if (value !== null) {
+    await prisma.diaryEntry.upsert({ where: { date }, create: { date, text: "", [field]: value }, update: { [field]: value } });
+  } else {
+    // Delete first: clearing the only thing on a day with no bits would break CHECK diary_entry.
+    const others = { mood: null, energy: null, sleepHours: null, [field]: undefined };
+    await prisma.$transaction([
+      prisma.diaryEntry.deleteMany({ where: { date, text: "", ...others } }),
+      prisma.diaryEntry.updateMany({ where: { date }, data: { [field]: null } }),
+    ]);
+  }
   revalidate();
 }
 

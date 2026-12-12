@@ -96,7 +96,7 @@ export type WeekRaw = {
   studyPeriod: { startDate: string; endDate: string; goalHours: number } | null;
   studyEntries: RawStudyEntry[];
   prevStudyHours: number;
-  diary: { date: string; text: string; mood: number | null }[];
+  diary: { date: string; text: string; mood: number | null; sleepHours?: number | null }[];
   routineLogs: { name: string; source: string | null }[];
   /** Daily habit ticks this week. */
   habitLogs: { habit: string; doneOn: string }[];
@@ -165,7 +165,8 @@ export type WeekSummary = {
   study: StudyWeek | null;
   prevStudyHours: number;
   beer: { pints: number; liters: number; pubs: string[]; prevPints: number };
-  diary: { moods: (number | null)[]; written: number; bits: number; best: string | null };
+  /** `sleep` = average hours a night over the nights logged, null when none. */
+  diary: { moods: (number | null)[]; written: number; bits: number; best: string | null; sleep: number | null };
   lastDone: { name: string; count: number }[];
   /** Daily habits: ticks per day (Mon…) and per habit, most first; null when none were ticked. */
   habits: { perDay: number[]; total: number; possible: number; byHabit: { name: string; count: number }[] } | null;
@@ -214,6 +215,7 @@ export function summarizeWeek(raw: WeekRaw): WeekSummary {
   for (const e of expenses) categories.set(e.category, (categories.get(e.category) ?? 0) + e.amount);
 
   const diary = raw.diary.filter((d) => inWeek(d.date));
+  const slept = diary.flatMap((d) => (d.sleepHours == null ? [] : [d.sleepHours]));
   const best = [...diary]
     .filter((d) => diaryBits(d.text).length > 0)
     .sort((a, b) => (b.mood ?? 0) - (a.mood ?? 0) || b.date.localeCompare(a.date))[0];
@@ -242,9 +244,10 @@ export function summarizeWeek(raw: WeekRaw): WeekSummary {
     },
     diary: {
       moods: days.map((d) => diary.find((e) => e.date === d)?.mood ?? null),
-      written: diary.length,
+      written: diary.filter((d) => diaryBits(d.text).length > 0).length,
       bits: diary.reduce((s, d) => s + diaryBits(d.text).length, 0),
       best: best ? diaryBits(best.text).at(-1) ?? null : null,
+      sleep: slept.length > 0 ? Math.round((slept.reduce((s, h) => s + h, 0) / slept.length) * 10) / 10 : null,
     },
     lastDone: counted(raw.routineLogs.filter((l) => !l.source || !WASH_SOURCES.has(l.source)).map((l) => l.name)),
     habits: (() => {
@@ -473,18 +476,23 @@ export function buildStory(week: WeekSummary, animal: MascotAnimal, span: Span =
 
   // Diary
   const d = week.diary;
-  if (d.written > 0) {
+  if (d.written > 0 || d.sleep !== null) {
     cards.push({
       key: "diary",
       kind: "diary",
       speaker: say("diary"),
       line: d.best
         ? pick(["My favourite bit this week:", "This one made me smile:"], seed("diary"))
-        : pick(["You kept the diary this week."], seed("diary")),
+        : pick([d.written > 0 ? "You kept the diary this week." : "Here's how you slept this week."], seed("diary")),
       quote: d.best ?? undefined,
       big: [
-        { value: `${d.written} of ${week.days.length}`, label: "days written" },
-        { value: plural(d.bits, "bit", "bits"), label: "in all" },
+        ...(d.written > 0
+          ? [
+              { value: `${d.written} of ${week.days.length}`, label: "days written" },
+              { value: plural(d.bits, "bit", "bits"), label: "in all" },
+            ]
+          : []),
+        ...(d.sleep !== null ? [{ value: `${d.sleep.toLocaleString("en-GB")} h`, label: "sleep a night" }] : []),
       ],
       moods: d.moods.some((x) => x !== null) ? { values: d.moods, labels } : undefined,
     });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Memory } from "@/lib/data/diary";
-import { describeYearsAgo, diaryBits, moodOf } from "@/lib/diary/onThisDay";
+import { checkInLine, describeYearsAgo, diaryBits, moodOf } from "@/lib/diary/onThisDay";
 import { formatHours } from "@/lib/format";
 
 const fullDate = new Intl.DateTimeFormat("en-GB", {
@@ -54,6 +54,9 @@ function MemoryCard({ memory: m }: { memory: Memory }) {
               {bit}
             </p>
           ))}
+          {checkInLine(m.entry.sleepHours, m.entry.energy) && (
+            <p className="text-sm text-ink-muted">{checkInLine(m.entry.sleepHours, m.entry.energy)}</p>
+          )}
         </div>
       )}
 
