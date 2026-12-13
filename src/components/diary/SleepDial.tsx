@@ -38,8 +38,8 @@ type Drag = { target: "bed" | "wake" | "arc"; startAngle: number; bed: number; w
 
 /**
  * The check-in as one dial, like a phone's sleep schedule: drag the bed / alarm handle (or the
- * whole arc) for last night's bedtime and wake time; in the middle, swipe the face sideways for
- * mood and the meter up or down for energy. Each saves when you let go.
+ * whole arc) for last night's bedtime and wake time; in the middle, the mood (picked in the row of faces
+ * under the dial) and the energy meter (swipe up or down). Each saves when you let go.
  */
 export function SleepDial({
   date,
@@ -208,11 +208,7 @@ export function SleepDial({
         </svg>
 
         <div className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-end gap-4">
-          <MoodSwipe
-            mood={mood}
-            onChange={setMood}
-            onCommit={(m) => saveCheckIn("mood", m)}
-          />
+          <MoodFace mood={mood} />
           <EnergyMeter energy={energy} onChange={setEnergy} onCommit={(v) => saveCheckIn("energy", v)} />
         </div>
       </div>
@@ -227,7 +223,15 @@ export function SleepDial({
         )}
       </p>
 
-      {(sleepSet || oldHours !== null || mood !== null || energy !== null) && (
+      <MoodRow
+        mood={mood}
+        onPick={(m) => {
+          setMood(m);
+          saveCheckIn("mood", m);
+        }}
+      />
+
+      {(sleepSet || oldHours !== null || energy !== null) && (
         <div className="-my-1 flex flex-wrap justify-center">
           {(sleepSet || oldHours !== null) && (
             <ClearButton
@@ -238,16 +242,6 @@ export function SleepDial({
               }}
             >
               Clear sleep
-            </ClearButton>
-          )}
-          {mood !== null && (
-            <ClearButton
-              onClick={() => {
-                setMood(null);
-                saveCheckIn("mood", null);
-              }}
-            >
-              Clear mood
             </ClearButton>
           )}
           {energy !== null && (
@@ -319,66 +313,42 @@ function Handle({
   );
 }
 
-/** The face in the middle: swipe sideways (or arrow keys) through the five moods; a tap on an empty one picks "Okay". */
-function MoodSwipe({
-  mood,
-  onChange,
-  onCommit,
-}: {
-  mood: number | null;
-  onChange: (m: number) => void;
-  onCommit: (m: number) => void;
-}) {
-  const start = useRef<{ x: number; mood: number; moved: boolean } | null>(null);
+/** The face in the middle: shows the mood picked in the row under the dial. */
+function MoodFace({ mood }: { mood: number | null }) {
   const current = MOODS.find((m) => m.value === mood);
-  const clamp = (v: number) => Math.min(5, Math.max(1, v));
-
   return (
-    <div className="flex w-14 flex-col items-center gap-1">
-      <div
-        role="slider"
-        tabIndex={0}
-        aria-label="Mood"
-        aria-valuemin={1}
-        aria-valuemax={5}
-        aria-valuenow={mood ?? undefined}
-        aria-valuetext={current?.label ?? "Not logged"}
-        data-drag
-        style={{ touchAction: "none" }}
-        className={`flex h-14 w-14 cursor-ew-resize items-center justify-center rounded-full text-4xl outline-none focus-visible:ring-2 focus-visible:ring-ring ${current ? "" : "opacity-40 grayscale"}`}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = { x: e.clientX, mood: mood ?? 3, moved: false };
-        }}
-        onPointerMove={(e) => {
-          const s = start.current;
-          if (!s) return;
-          const steps = Math.round((e.clientX - s.x) / 24);
-          if (steps !== 0) s.moved = true;
-          if (s.moved) onChange(clamp(s.mood + steps));
-        }}
-        onPointerUp={(e) => {
-          const s = start.current;
-          start.current = null;
-          if (!s) return;
-          const next = s.moved ? clamp(s.mood + Math.round((e.clientX - s.x) / 24)) : (mood ?? 3);
-          if (next === mood) return;
-          onChange(next);
-          onCommit(next);
-        }}
-        onPointerCancel={() => (start.current = null)}
-        onKeyDown={(e) => {
-          const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-          if (!dir) return;
-          e.preventDefault();
-          const next = mood === null ? 3 : clamp(mood + dir);
-          onChange(next);
-          onCommit(next);
-        }}
-      >
+    <div className="flex w-14 flex-col items-center gap-1" aria-hidden="true">
+      <span className={`flex h-14 w-14 items-center justify-center text-4xl ${current ? "" : "opacity-30 grayscale"}`}>
         {current?.face ?? "🙂"}
-      </div>
+      </span>
       <span className="text-xs text-ink-muted">{current?.label ?? "Mood"}</span>
+    </div>
+  );
+}
+
+/** The five faces: tap one to pick it, tap it again to clear. */
+function MoodRow({ mood, onPick }: { mood: number | null; onPick: (mood: number | null) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Mood" className="flex w-full max-w-80 justify-between gap-1">
+      {MOODS.map((m) => {
+        const on = mood === m.value;
+        return (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={m.label}
+            title={m.label}
+            onClick={() => onPick(on ? null : m.value)}
+            className={`btn flex h-11 w-11 items-center justify-center text-2xl ${
+              on ? "bg-primary/15 ring-2 ring-primary" : "opacity-60 grayscale hover:opacity-100 hover:grayscale-0"
+            }`}
+          >
+            {m.face}
+          </button>
+        );
+      })}
     </div>
   );
 }
