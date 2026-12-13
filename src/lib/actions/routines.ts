@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { knownError } from "@/lib/prismaErrors";
 import { getTodayKey, readPastDate } from "@/lib/today";
-import { categoryIdOf, categorySource } from "@/lib/reminders/routines";
+import { categoryIdOf, categorySource, isHandLogged, WASH_SOURCE_PREFIX } from "@/lib/reminders/routines";
 import { backfillCategoryRoutine } from "@/lib/data/categoryRoutines";
 
 export type RoutineFormState = { ok: true } | { ok: false; error: string } | null;
@@ -16,6 +16,7 @@ const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 function revalidate() {
   revalidatePath("/");
   revalidatePath("/reminders", "layout");
+  revalidatePath("/wardrobe/wash"); // its "last wash" line reads the wash items
 }
 
 function readFields(formData: FormData): { name: string; everyDays: number | null } | string {
@@ -102,10 +103,10 @@ export async function deleteRoutine(formData: FormData): Promise<void> {
   redirect("/reminders/last-done");
 }
 
-/** Items another feature logs (`Routine.source`, e.g. the wash) can't be ticked here. */
+/** Items mirrored from expenses (`Routine.source` = a category) can't be ticked here; the wash items can. */
 async function isByHand(id: string): Promise<boolean> {
   const routine = await prisma.routine.findUnique({ where: { id: String(id) }, select: { source: true } });
-  return routine !== null && routine.source === null;
+  return routine !== null && isHandLogged(routine.source);
 }
 
 /** The sheep: done today (a second tap the same day changes nothing). */
@@ -148,7 +149,12 @@ export async function logRoutineOn(_prev: RoutineFormState, formData: FormData):
 
 export async function deleteRoutineLog(formData: FormData): Promise<void> {
   await requireAuth();
-  // Logs mirrored from expenses or washes can't be removed by hand.
-  await prisma.routineLog.deleteMany({ where: { id: String(formData.get("logId") ?? ""), routine: { source: null } } });
+  // Logs mirrored from expenses can't be removed by hand.
+  await prisma.routineLog.deleteMany({
+    where: {
+      id: String(formData.get("logId") ?? ""),
+      routine: { OR: [{ source: null }, { source: { startsWith: WASH_SOURCE_PREFIX } }] },
+    },
+  });
   revalidate();
 }

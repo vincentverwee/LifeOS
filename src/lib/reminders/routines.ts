@@ -25,14 +25,20 @@ export function categoryIdOf(source: string | null): string | null {
   return source?.startsWith(CATEGORY_SOURCE_PREFIX) ? source.slice(CATEGORY_SOURCE_PREFIX.length) || null : null;
 }
 
+/** `Routine.source` prefix of the wash items ("wardrobe-wash-coloured" / "-white", one per load). */
+export const WASH_SOURCE_PREFIX = "wardrobe-wash";
+
+/** Ticked / back-dated by hand in Last done: ordinary items and the wash items (also logged from Wardrobe → Wash). */
+export function isHandLogged(source: string | null): boolean {
+  return source === null || source.startsWith(WASH_SOURCE_PREFIX);
+}
+
 /**
  * Where an item that another feature logs is done instead of ticking it here; null for
- * ordinary items. "wardrobe-wash-…" = washing that load on Wardrobe → Wash;
- * "budget-category:<id>" = an expense in that category (src/lib/data/categoryRoutines.ts).
+ * items ticked here. "budget-category:<id>" = an expense in that category
+ * (src/lib/data/categoryRoutines.ts).
  */
 export function routineLink(source: string | null): { href: string; label: string; from: string } | null {
-  // "wardrobe-wash-coloured" / "wardrobe-wash-white": one per load.
-  if (source?.startsWith("wardrobe-wash")) return { href: "/wardrobe/wash", label: "Wardrobe", from: "Wardrobe → Wash" };
   const categoryId = categoryIdOf(source);
   if (categoryId) {
     return { href: `/budget/expenses?category=${encodeURIComponent(categoryId)}`, label: "Budget", from: "Budget expenses" };

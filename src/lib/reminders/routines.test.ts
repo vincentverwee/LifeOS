@@ -9,6 +9,7 @@ import {
   categorySource,
   describeSince,
   isDue,
+  isHandLogged,
   isOverdue,
   type Routine,
 } from "./routines";
@@ -123,10 +124,13 @@ describe("compareRoutines", () => {
 });
 
 describe("routineLink", () => {
-  it("links both wash loads to Wardrobe and leaves ordinary items alone", () => {
-    expect(routineLink("wardrobe-wash-coloured")?.href).toBe("/wardrobe/wash");
-    expect(routineLink("wardrobe-wash-white")?.href).toBe("/wardrobe/wash");
+  it("leaves ordinary and wash items to be ticked here", () => {
+    expect(routineLink("wardrobe-wash-coloured")).toBeNull();
+    expect(routineLink("wardrobe-wash-white")).toBeNull();
     expect(routineLink(null)).toBeNull();
+    expect(isHandLogged("wardrobe-wash-white")).toBe(true);
+    expect(isHandLogged(null)).toBe(true);
+    expect(isHandLogged(categorySource("abc"))).toBe(false);
   });
 
   it("links a budget category item to that category's expenses", () => {

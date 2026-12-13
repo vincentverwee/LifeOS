@@ -39,7 +39,7 @@ export function RoutineList({ routines, todayKey }: { routines: Routine[]; today
         const overdue = isOverdue(shown, todayKey);
         const dueToday = !overdue && isDue(shown, todayKey);
         const rhythm = describeRhythm(routine);
-        // Logged by another feature (the wash, from Wardrobe): shown here, done there.
+        // Mirrored from Budget expenses: shown here, done there.
         const link = routineLink(routine.source);
         return (
           <li key={routine.id} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-2 pl-1">

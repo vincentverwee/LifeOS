@@ -45,7 +45,9 @@ export default async function EditRoutinePage({ params }: PageProps<"/reminders/
           </Link>
         </p>
       ) : (
-        <LogPastDate routineId={routine.id} todayKey={todayKey} />
+        <LogPastDate todayKey={todayKey}>
+          <input type="hidden" name="id" value={routine.id} />
+        </LogPastDate>
       )}
 
       {routine.logs.length > 0 && (

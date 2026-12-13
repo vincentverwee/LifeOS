@@ -1,16 +1,32 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { logRoutineOn, type RoutineFormState } from "@/lib/actions/routines";
+import { addDays } from "@/lib/reminders/schedule";
 
-/** "Did it on …": back-dates a log, e.g. a wash you forgot to tick. */
-export function LogPastDate({ routineId, todayKey }: { routineId: string; todayKey: string }) {
-  const [state, formAction, pending] = useActionState<RoutineFormState, FormData>(logRoutineOn, null);
+type LogAction = (prev: RoutineFormState, formData: FormData) => Promise<RoutineFormState>;
+
+/**
+ * "Did it on…": back-dates a log, e.g. a wash you forgot to tick. Starts on yesterday, so
+ * logging the day after is one tap. `children` = extra fields (the item id, the wash load).
+ */
+export function LogPastDate({
+  todayKey,
+  children,
+  action = logRoutineOn,
+  label = "Did it on…",
+}: {
+  todayKey: string;
+  children: ReactNode;
+  action?: LogAction;
+  label?: string;
+}) {
+  const [state, formAction, pending] = useActionState<RoutineFormState, FormData>(action, null);
   return (
     <form action={formAction} className="flex flex-col gap-1">
-      <input type="hidden" name="id" value={routineId} />
+      {children}
       <label htmlFor="log-date" className="text-sm text-ink-muted">
-        Did it on…
+        {label}
       </label>
       <div className="flex gap-2">
         <input
@@ -18,6 +34,7 @@ export function LogPastDate({ routineId, todayKey }: { routineId: string; todayK
           name="doneOn"
           type="date"
           required
+          defaultValue={addDays(todayKey, -1)}
           max={todayKey}
           className="min-w-0 flex-1 field"
         />

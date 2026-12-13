@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getTodayKey } from "@/lib/today";
+import { getTodayKey, readPastDate } from "@/lib/today";
 import { knownError } from "@/lib/prismaErrors";
 import { dayKey, parseAmount, parseDateKey } from "@/lib/format";
 import { readPhoto } from "@/lib/images/upload";
@@ -296,7 +296,22 @@ export async function unwashItems(moved: MovedItem[], logged: WashGroup[]): Prom
   revalidateWash();
 }
 
-type OutfitFields = { name: string; notes: string | null; itemIds: string[] };
+/** "Washed on …": logs a load's Last done item for a past day (a wash you forgot); no clothes move. */
+export async function logWashOn(_prev: WardrobeFormState, formData: FormData): Promise<WardrobeFormState> {
+  await requireAuth();
+  const group = String(formData.get("load") ?? "");
+  if (!isWashGroup(group)) return { ok: false, error: "Pick a load." };
+  const picked = await readPastDate(formData.get("doneOn"));
+  if (typeof picked !== "string") return { ok: false, error: picked.error };
+  await prisma.$transaction(async (tx) => {
+    const routineId = await ensureWashRoutine(tx, group);
+    await tx.routineLog.createMany({ data: [{ routineId, doneOn: utc(picked) }], skipDuplicates: true });
+  });
+  revalidateWash();
+  return { ok: true };
+}
+
+type OutfitFields ={ name: string; notes: string | null; itemIds: string[] };
 
 function readOutfit(formData: FormData): OutfitFields | string {
   const name = String(formData.get("name") ?? "").trim().slice(0, 100);

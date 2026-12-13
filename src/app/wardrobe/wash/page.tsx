@@ -5,6 +5,9 @@ import { getItems, getLastWashOn } from "@/lib/data/wardrobe";
 import { getTodayKey } from "@/lib/today";
 import { describeSince } from "@/lib/reminders/routines";
 import { WashBoard } from "@/components/wardrobe/WashBoard";
+import { Disclosure } from "@/components/Disclosure";
+import { LogPastDate } from "@/components/reminders/LogPastDate";
+import { logWashOn } from "@/lib/actions/wardrobe";
 
 export default async function WardrobePage() {
   await connection();
@@ -44,6 +47,16 @@ export default async function WardrobePage() {
           }))}
         />
       )}
+
+      {/* Without using the basket: log a load for a past day (default yesterday). */}
+      <Disclosure title="Forgot to log a wash?">
+        <LogPastDate todayKey={todayKey} action={logWashOn} label="Washed on…">
+          <select name="load" aria-label="Load" defaultValue="coloured" className="field">
+            <option value="coloured">Coloured</option>
+            <option value="white">White</option>
+          </select>
+        </LogPastDate>
+      </Disclosure>
     </div>
   );
 }
