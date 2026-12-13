@@ -1,15 +1,25 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getCrate, getTracks, getWantedTracks } from "@/lib/data/crates";
+import { getCrate, getTrackKeys, getTracks, getUsbGenres, getUsbTracks, getWantedTracks } from "@/lib/data/crates";
 import { setCrateArchived } from "@/lib/actions/crates";
 import { CrateTracks } from "@/components/crates/CrateTracks";
+import { UsbPicker } from "@/components/crates/UsbPicker";
 import { FundDot } from "@/components/invest/FundDot";
 
-export default async function CratePage({ params }: PageProps<"/crates/[id]">) {
-  const { id } = await params;
-  const [crate, allTracks, wanted] = await Promise.all([getCrate(id), getTracks(), getWantedTracks()]);
+export default async function CratePage({ params, searchParams }: PageProps<"/crates/[id]">) {
+  const [{ id }, { usb }] = await Promise.all([params, searchParams]);
+  const genre = typeof usb === "string" ? usb : null;
+  const [crate, allTracks, wanted, genres, usbTracks, keys] = await Promise.all([
+    getCrate(id),
+    getTracks(),
+    getWantedTracks(),
+    getUsbGenres(),
+    genre ? getUsbTracks(genre) : [],
+    genre ? getTrackKeys() : new Map<string, string>(),
+  ]);
   if (!crate) notFound();
+  const open = genres.some((g) => g.genre === genre) ? genre : null;
   const archive = setCrateArchived.bind(null, crate.id, !crate.isArchived);
 
   return (
@@ -33,6 +43,17 @@ export default async function CratePage({ params }: PageProps<"/crates/[id]">) {
       {crate.notes && <p className="card p-4 text-sm whitespace-pre-line">{crate.notes}</p>}
 
       <CrateTracks crateId={crate.id} items={crate.items.map((i) => ({ track: i.track, note: i.note }))} allTracks={allTracks} wanted={wanted.map((t) => t.id)} />
+
+      {genres.length > 0 && (
+        <UsbPicker
+          crateId={crate.id}
+          genres={genres}
+          open={open}
+          tracks={open ? usbTracks : []}
+          yours={Object.fromEntries(usbTracks.flatMap((u) => (keys.has(u.matchKey) ? [[u.matchKey, keys.get(u.matchKey)!]] : [])))}
+          inCrate={crate.items.map((i) => i.track.id)}
+        />
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Link href={`/crates/add?crate=${crate.id}`} className="btn btn-primary inline-flex min-h-11 px-4 text-sm font-semibold">

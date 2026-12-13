@@ -15,6 +15,7 @@ import { ACID_LESSONS_BY_ID } from "@/lib/crates/acidLessons";
 import { monthFor } from "@/lib/data/ensureMonth";
 import { createExpense, deleteExpense } from "@/lib/actions/expenses";
 import { getRelease } from "@/lib/data/discogs";
+import { getTrackKeys } from "@/lib/data/crates";
 import { readTracklist } from "@/lib/crates/discogs";
 
 export type CratesFormState = { ok: false; error: string } | null;
@@ -100,6 +101,34 @@ export async function addToCrate(
   }
   revalidate();
   return { ok: true };
+}
+
+/** One tap on the crate page's USB list: your track with the same matchKey, else a new one from the file, into the crate. */
+export async function addUsbToCrate(crateId: string, usbId: string): Promise<{ ok: true; trackId: string } | { ok: false; error: string }> {
+  await requireAuth();
+  const [crate, usb] = await Promise.all([
+    prisma.crate.count({ where: { id: String(crateId) } }),
+    prisma.usbTrack.findUnique({ where: { id: String(usbId) }, select: { artist: true, title: true, genre: true, bpm: true, matchKey: true } }),
+  ]);
+  if (!crate) return { ok: false, error: "That crate no longer exists." };
+  if (!usb) return { ok: false, error: "That file is no longer on your USB." };
+  let trackId = (await getTrackKeys()).get(usb.matchKey);
+  if (!trackId) {
+    if (!usb.artist.trim()) return { ok: false, error: "No artist on this file: add it by hand." };
+    const bpm = usb.bpm === null ? null : Math.round(usb.bpm * 10) / 10;
+    const track = await prisma.crateTrack.create({
+      data: {
+        artist: usb.artist.trim().slice(0, 120),
+        title: usb.title.trim().slice(0, 160),
+        genre: usb.genre.slice(0, 40) || null,
+        bpm: bpm !== null && bpm >= 40 && bpm <= 250 ? bpm : null,
+      },
+      select: { id: true },
+    });
+    trackId = track.id;
+  }
+  const added = await addToCrate(String(crateId), trackId);
+  return added.ok ? { ok: true, trackId } : added;
 }
 
 export async function removeFromCrate(crateId: string, trackId: string): Promise<{ position: number; note: string | null } | null> {
