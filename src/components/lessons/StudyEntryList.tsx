@@ -6,6 +6,7 @@ import { deleteStudyEntry, updateStudyEntry } from "@/lib/actions/lessons";
 import { Sheet } from "@/components/recipes/Sheet";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { formatHours, parseHours, toDateInputValue } from "@/lib/format";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 const input = "field";
 
@@ -195,9 +196,9 @@ function EditEntryForm({
             "Save"
           )}
         </button>
-        <button type="button" onClick={remove} disabled={isPending} className="btn btn-destructive px-5 py-3 text-sm">
+        <ConfirmButton onConfirm={remove} disabled={isPending} confirmLabel="Tap again" className="px-5 py-3 text-sm">
           Delete
-        </button>
+        </ConfirmButton>
       </div>
     </div>
   );

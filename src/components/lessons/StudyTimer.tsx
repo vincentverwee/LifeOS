@@ -12,6 +12,7 @@ import { CategoryChip } from "@/components/categories/CategoryChip";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { formatHours } from "@/lib/format";
 import { formatElapsed, useNowSeconds } from "@/components/lessons/useNowSeconds";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 type StudyTimerProps = {
   periodId: string;
@@ -99,14 +100,15 @@ export function StudyTimer({ periodId, courses, timer }: StudyTimerProps) {
 
         {error && <p className="text-sm text-critical">{error}</p>}
 
-        <button
-          type="button"
-          onClick={discard}
+        <ConfirmButton
+          quiet
+          onConfirm={discard}
           disabled={pending}
-          className="btn btn-ghost -mx-3 inline-flex min-h-11 self-start px-3 text-sm"
+          confirmLabel="Tap again to discard"
+          className="-mx-3 inline-flex min-h-11 self-start px-3 text-sm"
         >
           Discard timer
-        </button>
+        </ConfirmButton>
 
         <div className={STICKY}>
           <button

@@ -16,6 +16,7 @@ import {
 import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, type Activity, type ExerciseRow } from "@/lib/workouts/types";
 import { ActivityDot, FIELD } from "@/components/workouts/ui";
 import { Disclosure } from "@/components/Disclosure";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 const FAILED = "Couldn't save that. Check your connection and try again.";
 
@@ -150,9 +151,9 @@ export function ActivityManager({ activities }: { activities: Activity[] }) {
           </>
         )}
         {a.workoutCount === 0 ? (
-          <button type="button" disabled={pending} onClick={() => run(() => deleteActivity(a.id))} className="btn btn-ghost min-h-11 px-3 text-sm text-critical">
+          <ConfirmButton quiet disabled={pending} onConfirm={() => run(() => deleteActivity(a.id))} confirmLabel="Tap again" className="min-h-11 px-3 text-sm">
             Delete
-          </button>
+          </ConfirmButton>
         ) : (
           <button type="button" disabled={pending} onClick={() => run(() => setActivityArchived(a.id, !a.isArchived))} className="btn btn-ghost min-h-11 px-3 text-sm">
             {a.isArchived ? "Bring back" : "Archive"}
@@ -235,9 +236,9 @@ export function ExerciseManager({ exercises }: { exercises: ExerciseRow[] }) {
           </span>
         </button>
         {e.setCount === 0 ? (
-          <button type="button" disabled={pending} onClick={() => run(() => deleteExercise(e.id))} className="btn btn-ghost min-h-11 px-3 text-sm text-critical">
+          <ConfirmButton quiet disabled={pending} onConfirm={() => run(() => deleteExercise(e.id))} confirmLabel="Tap again" className="min-h-11 px-3 text-sm">
             Delete
-          </button>
+          </ConfirmButton>
         ) : (
           <button type="button" disabled={pending} onClick={() => run(() => setExerciseArchived(e.id, !e.isArchived))} className="btn btn-ghost min-h-11 px-3 text-sm">
             {e.isArchived ? "Bring back" : "Archive"}

@@ -6,6 +6,7 @@ import { addSide, markBought, undoBought } from "@/lib/actions/crates";
 import type { Side } from "@/lib/crates/discogs";
 import { Sheet } from "@/components/recipes/Sheet";
 import { FormError } from "./ui";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 type Option = { id: string; name: string };
 
@@ -76,9 +77,15 @@ export function BoughtButton({ id, title, price, categories, todayKey }: { id: s
 export function BackToWantlist({ id, logged }: { id: string; logged: boolean }) {
   const [busy, start] = useTransition();
   return (
-    <button type="button" disabled={busy} onClick={() => start(() => undoBought(id))} className="btn btn-ghost min-h-11 self-start px-3 text-sm">
+    <ConfirmButton
+      quiet
+      disabled={busy}
+      onConfirm={() => start(() => undoBought(id))}
+      confirmLabel={logged ? "Tap again: deletes the Budget expense" : "Tap again"}
+      className="min-h-11 self-start px-3 text-sm"
+    >
       {busy ? "Moving…" : logged ? "Back to wantlist (removes the Budget expense)" : "Back to wantlist"}
-    </button>
+    </ConfirmButton>
   );
 }
 

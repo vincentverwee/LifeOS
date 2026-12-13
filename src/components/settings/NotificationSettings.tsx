@@ -11,6 +11,7 @@ import {
 import { defaultPushTime, isTimedPushKind, PUSH_KINDS, type PushKind, type PushTimes } from "@/lib/push/kinds";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { writeLocationMarker, type DeviceStatus } from "@/lib/push/device";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 export type Device = {
   endpoint: string;
@@ -218,19 +219,20 @@ export function NotificationSettings({
 
       <p className="text-sm text-ink-muted">
         Times are in this phone&apos;s timezone; each goes out on the first check after its time (checks run
-        every 15 minutes and can be a little late). Nothing is sent when there&apos;s nothing to say.
+        every 30 minutes and can be a little late). Nothing is sent when there&apos;s nothing to say.
         {others > 0 && ` Also on ${others} other device${others > 1 ? "s" : ""}.`}
       </p>
 
       {device && (
-        <button
-          type="button"
-          onClick={turnOff}
+        <ConfirmButton
+          quiet
+          onConfirm={turnOff}
           disabled={pending}
-          className="btn btn-ghost -mx-3 inline-flex min-h-11 self-start px-3 text-sm"
+          confirmLabel="Tap again: forgets this device's kinds, times and location"
+          className="-mx-3 inline-flex min-h-11 self-start px-3 text-sm"
         >
           Turn off on this device
-        </button>
+        </ConfirmButton>
       )}
     </div>
   );

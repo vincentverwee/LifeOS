@@ -10,6 +10,7 @@ import { getAllCategories } from "@/lib/data/categories";
 import { RoutineForm } from "@/components/reminders/RoutineForm";
 import { LogPastDate } from "@/components/reminders/LogPastDate";
 import { ConfirmDeleteButton } from "@/components/reminders/ConfirmDeleteButton";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 export default async function EditRoutinePage({ params }: PageProps<"/reminders/last-done/[id]">) {
   const { id } = await params;
@@ -63,9 +64,9 @@ export default async function EditRoutinePage({ params }: PageProps<"/reminders/
                 {!link && (
                   <form action={deleteRoutineLog}>
                     <input type="hidden" name="logId" value={log.id} />
-                    <button type="submit" className="btn btn-ghost inline-flex min-h-11 px-3 text-sm" aria-label="Remove this log">
+                    <ConfirmButton quiet confirmLabel="Tap again" className="inline-flex min-h-11 px-3 text-sm" aria-label={`Remove ${formatDay(log.doneOn)}`}>
                       Remove
-                    </button>
+                    </ConfirmButton>
                   </form>
                 )}
               </li>

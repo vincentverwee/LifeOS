@@ -126,14 +126,15 @@ export function PubEditor({
               {pub.position ? "Move to where I am" : "Put it where I am"}
             </button>
             {pub.position && (
-              <button
-                type="button"
-                onClick={() => run(() => setPubPosition(pub.id, null), "Taken off the map.")}
+              <ConfirmButton
+                quiet
+                onConfirm={() => run(() => setPubPosition(pub.id, null), "Taken off the map.")}
                 disabled={pending}
-                className="btn btn-ghost min-h-11 px-4 text-sm"
+                confirmLabel="Tap again to remove"
+                className="min-h-11 px-4 text-sm"
               >
                 Take off the map
-              </button>
+              </ConfirmButton>
             )}
           </div>
         </div>

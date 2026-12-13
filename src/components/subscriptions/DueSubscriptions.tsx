@@ -5,6 +5,7 @@ import { logSubscription, skipSubscription } from "@/lib/actions/subscriptions";
 import { describeRenewal } from "@/lib/subscriptions/schedule";
 import { formatCurrency } from "@/lib/format";
 import type { SubscriptionRow } from "@/lib/data/subscriptions";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 /** Renewals to confirm on Budget Today: Log (the price, or another amount) or Skip. */
 export function DueSubscriptions({ due, todayKey }: { due: SubscriptionRow[]; todayKey: string }) {
@@ -93,14 +94,15 @@ function DueRow({ subscription: s, todayKey, onDone }: { subscription: Subscript
           <button type="button" disabled={isPending} onClick={() => setOther("")} className="btn btn-outline min-h-11 px-4 text-sm">
             Other amount
           </button>
-          <button
-            type="button"
+          <ConfirmButton
+            quiet
             disabled={isPending}
-            onClick={() => run(() => skipSubscription(s.id, s.nextDueOn))}
-            className="btn btn-ghost min-h-11 px-3 text-sm"
+            onConfirm={() => run(() => skipSubscription(s.id, s.nextDueOn))}
+            confirmLabel="Tap again to skip"
+            className="min-h-11 px-3 text-sm"
           >
             Skip
-          </button>
+          </ConfirmButton>
         </div>
       )}
       {error && <p className="text-sm text-critical">{error}</p>}

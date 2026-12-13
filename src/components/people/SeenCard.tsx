@@ -7,7 +7,8 @@ import { formatDay } from "@/lib/reminders/schedule";
 import { SheepCheckbox } from "@/components/reminders/SheepCheckbox";
 import type { Contact, ContactKind } from "@/lib/data/people";
 import { keepInput } from "./keepInput";
-import { useQuickAction } from "./useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 const FIELD = "field";
 
@@ -127,14 +128,15 @@ export function SeenCard({
           {recentContacts.map((c) => (
             <li key={`${c.day}-${c.kind}`} className="flex items-center rounded-full bg-surface-muted pl-3 text-sm text-foreground">
               <span aria-label={c.kind === "seen" ? "Saw" : "Messaged"}>{CONTACT_LABEL[c.kind].icon}</span>&nbsp;{formatDay(c.day)}
-              <button
-                type="button"
+              <ConfirmButton
+                quiet
                 aria-label={`Remove ${CONTACT_LABEL[c.kind].past} on ${formatDay(c.day)}`}
-                onClick={() => run(() => unlogContact(personId, c.day, c.kind))}
-                className="btn btn-ghost inline-flex h-11 w-11 items-center justify-center text-ink-muted"
+                onConfirm={() => run(() => unlogContact(personId, c.day, c.kind))}
+                confirmLabel="Remove?"
+                className="inline-flex h-11 min-w-11 items-center justify-center px-2"
               >
                 ×
-              </button>
+              </ConfirmButton>
             </li>
           ))}
         </ul>

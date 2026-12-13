@@ -244,14 +244,15 @@ export function LiveSession({
                     <SheepCheckbox checked={isDone} label={`${first.exerciseName} set ${i + 1}`} onChange={() => tick(s, !isDone)} />
                     <Stepper value={valueOf(s)} measure={s.measure} label={`${first.exerciseName} set ${i + 1}`} onChange={(v) => change(s, v)} />
                     {s.measure === "time" && !isDone && <HoldTimer seconds={valueOf(s)} onDone={() => tick(s, true)} />}
-                    <button
-                      type="button"
-                      onClick={() => run(() => removeLiveSet(s.id))}
+                    <ConfirmButton
+                      quiet
+                      onConfirm={() => run(() => removeLiveSet(s.id))}
                       aria-label={`Remove set ${i + 1}`}
-                      className="btn btn-ghost ml-auto flex h-11 w-11 shrink-0 text-ink-muted"
+                      confirmLabel="Remove?"
+                      className="ml-auto flex h-11 min-w-11 shrink-0 px-2 text-sm"
                     >
                       <X size={16} aria-hidden="true" />
-                    </button>
+                    </ConfirmButton>
                   </li>
                 );
               })}
