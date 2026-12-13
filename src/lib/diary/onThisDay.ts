@@ -38,16 +38,11 @@ export function isMood(value: unknown): value is number {
 
 export const ENERGY = ["Drained", "Low", "Okay", "Good", "Buzzing"] as const;
 
-/** Sleep is logged in half hours, 0–16. */
-export const MAX_SLEEP = 16;
-
-export function isSleep(value: unknown): value is number {
-  return typeof value === "number" && value >= 0 && value <= MAX_SLEEP && Number.isInteger(value * 2);
-}
-
-/** 7.5 → "7½ h". */
+/** 7.75 → "7 h 45", 8 → "8 h". */
 export function formatSleep(hours: number): string {
-  return `${Math.floor(hours)}${hours % 1 ? "½" : ""} h`;
+  const total = Math.round(hours * 60);
+  const m = total % 60;
+  return `${Math.floor(total / 60)} h${m ? ` ${String(m).padStart(2, "0")}` : ""}`;
 }
 
 /** "Slept 7½ h · energy good", or "" when neither is logged. */

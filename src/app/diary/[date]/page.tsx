@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { notFound, redirect } from "next/navigation";
-import { getDiaryEntry, getOnThisDay } from "@/lib/data/diary";
+import { getDiaryEntry, getLastSleep, getOnThisDay } from "@/lib/data/diary";
 import { getTodayKey } from "@/lib/today";
 import { parseDateKey } from "@/lib/format";
 import { addDays } from "@/lib/reminders/schedule";
@@ -25,7 +25,7 @@ export default async function DiaryDayPage({ params }: PageProps<"/diary/[date]"
   if (date > todayKey) notFound();
   if (date === todayKey) redirect("/diary");
 
-  const [entry, memories] = await Promise.all([getDiaryEntry(date), getOnThisDay(date)]);
+  const [entry, memories, lastSleep] = await Promise.all([getDiaryEntry(date), getOnThisDay(date), getLastSleep()]);
   const next = addDays(date, 1);
 
   return (
@@ -43,7 +43,7 @@ export default async function DiaryDayPage({ params }: PageProps<"/diary/[date]"
       </div>
 
       <section className="card">
-        <DiaryForm key={date} date={date} entry={entry} placeholder="Add something about that day…" />
+        <DiaryForm key={date} date={date} entry={entry} placeholder="Add something about that day…" lastSleep={lastSleep} />
       </section>
 
       <section className="flex flex-col gap-3">

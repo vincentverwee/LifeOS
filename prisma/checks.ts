@@ -207,12 +207,12 @@ export const CHECKS: Check[] = [
     fix: "Fix those study plan items first.",
   },
   // A diary day is ≤ 2000 characters (bits of ≤ 280 on their own lines) and empty only with a check-in;
-  // mood and energy 1–5, sleep 0–16 h in half hours, each or empty.
+  // mood and energy 1–5, sleep 0–24 h, bedtime + wake time both or neither (minutes, 5-minute steps), each or empty.
   {
     name: "diary_entry",
     table: "DiaryEntry",
-    check: `(char_length("text") <= 2000 AND (char_length(btrim("text")) >= 1 OR "mood" IS NOT NULL OR "sleepHours" IS NOT NULL OR "energy" IS NOT NULL) AND ("mood" IS NULL OR "mood" BETWEEN 1 AND 5) AND ("energy" IS NULL OR "energy" BETWEEN 1 AND 5) AND ("sleepHours" IS NULL OR ("sleepHours" BETWEEN 0 AND 16 AND "sleepHours" * 2 = floor("sleepHours" * 2))))`,
-    columns: 'id, date, mood, "sleepHours", energy',
+    check: `(char_length("text") <= 2000 AND (char_length(btrim("text")) >= 1 OR "mood" IS NOT NULL OR "sleepHours" IS NOT NULL OR "energy" IS NOT NULL) AND ("mood" IS NULL OR "mood" BETWEEN 1 AND 5) AND ("energy" IS NULL OR "energy" BETWEEN 1 AND 5) AND ("sleepHours" IS NULL OR "sleepHours" BETWEEN 0 AND 24) AND (("bedtime" IS NULL) = ("wakeTime" IS NULL)) AND ("bedtime" IS NULL OR ("bedtime" BETWEEN 0 AND 1435 AND "bedtime" % 5 = 0 AND "wakeTime" BETWEEN 0 AND 1435 AND "wakeTime" % 5 = 0 AND "sleepHours" IS NOT NULL)))`,
+    columns: 'id, date, mood, "sleepHours", energy, bedtime, "wakeTime"',
     label: "Diary entries that are empty or too long, or have an invalid mood, energy or sleep",
     fix: "Fix those diary entries first.",
   },

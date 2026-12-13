@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseDateKey } from "@/lib/format";
 import { getTodayKey } from "@/lib/today";
-import { cleanBit, diaryBits, isMood, isSleep, MAX_BIT_LENGTH, MAX_DIARY_LENGTH } from "@/lib/diary/onThisDay";
+import { cleanBit, diaryBits, isMood, MAX_BIT_LENGTH, MAX_DIARY_LENGTH } from "@/lib/diary/onThisDay";
+import { isClockMinutes, sleepMinutes } from "@/lib/diary/sleep";
 
 export type DiaryFormState = { ok: true; at: number } | { ok: false; error: string } | null;
 
@@ -89,8 +90,46 @@ export async function saveDiaryEntry(_prev: DiaryFormState, formData: FormData):
   return { ok: true, at: Date.now() };
 }
 
-const CHECK_IN = { mood: isMood, energy: isMood, sleepHours: isSleep } as const;
+const CHECK_IN = { mood: isMood, energy: isMood } as const;
 export type CheckInField = keyof typeof CHECK_IN;
+
+const CHECK_IN_FIELDS = ["mood", "energy", "sleepHours", "bedtime", "wakeTime"] as const;
+type ClearableField = (typeof CHECK_IN_FIELDS)[number];
+
+/** Clears check-in fields; a day left with no bits and no check-in is deleted. */
+async function clearCheckIn(date: Date, fields: ClearableField[]) {
+  // Delete first: clearing the only thing on a day with no bits would break CHECK diary_entry.
+  const othersEmpty = Object.fromEntries(CHECK_IN_FIELDS.filter((f) => !fields.includes(f)).map((f) => [f, null]));
+  await prisma.$transaction([
+    prisma.diaryEntry.deleteMany({ where: { date, text: "", ...othersEmpty } }),
+    prisma.diaryEntry.updateMany({ where: { date }, data: Object.fromEntries(fields.map((f) => [f, null])) }),
+  ]);
+}
+
+/**
+ * Last night's sleep from the dial: bedtime + wake time (minutes after midnight), with
+ * `sleepHours` worked out from them. Both empty = clear.
+ */
+export async function setDiarySleep(formData: FormData): Promise<void> {
+  await requireAuth();
+  const d = await readDate(formData);
+  if ("error" in d) return;
+  const read = (name: string) => {
+    const raw = String(formData.get(name) ?? "");
+    return raw ? Number(raw) : null;
+  };
+  const bedtime = read("bedtime");
+  const wakeTime = read("wakeTime");
+  const date = utc(d.date);
+  if (bedtime === null && wakeTime === null) {
+    await clearCheckIn(date, ["sleepHours", "bedtime", "wakeTime"]);
+  } else {
+    if (!isClockMinutes(bedtime) || !isClockMinutes(wakeTime)) return;
+    const data = { bedtime, wakeTime, sleepHours: sleepMinutes(bedtime, wakeTime) / 60 };
+    await prisma.diaryEntry.upsert({ where: { date }, create: { date, text: "", ...data }, update: data });
+  }
+  revalidate();
+}
 
 /**
  * Sets (or clears, with an empty value) a day's mood, energy or sleep at once, creating the day
@@ -109,12 +148,7 @@ export async function setDiaryCheckIn(formData: FormData): Promise<void> {
   if (value !== null) {
     await prisma.diaryEntry.upsert({ where: { date }, create: { date, text: "", [field]: value }, update: { [field]: value } });
   } else {
-    // Delete first: clearing the only thing on a day with no bits would break CHECK diary_entry.
-    const others = { mood: null, energy: null, sleepHours: null, [field]: undefined };
-    await prisma.$transaction([
-      prisma.diaryEntry.deleteMany({ where: { date, text: "", ...others } }),
-      prisma.diaryEntry.updateMany({ where: { date }, data: { [field]: null } }),
-    ]);
+    await clearCheckIn(date, [field]);
   }
   revalidate();
 }

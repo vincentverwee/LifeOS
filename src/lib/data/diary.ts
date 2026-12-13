@@ -10,12 +10,31 @@ import { dayOfTrip, diaryBits, sameDayInPastYears } from "@/lib/diary/onThisDay"
 
 const utc = (key: string) => new Date(`${key}T00:00:00Z`);
 
-export type DiaryRow = { id: string; date: string; text: string; mood: number | null; sleepHours: number | null; energy: number | null };
+export type DiaryRow = {
+  id: string;
+  date: string;
+  text: string;
+  mood: number | null;
+  sleepHours: number | null;
+  energy: number | null;
+  bedtime: number | null;
+  wakeTime: number | null;
+};
 
-const ROW_SELECT = { id: true, date: true, text: true, mood: true, sleepHours: true, energy: true } as const;
+const ROW_SELECT = { id: true, date: true, text: true, mood: true, sleepHours: true, energy: true, bedtime: true, wakeTime: true } as const;
 
 function toRow(r: Omit<DiaryRow, "date"> & { date: Date }): DiaryRow {
   return { ...r, date: dayKey(r.date) };
+}
+
+/** The newest logged bedtime + wake time, where the sleep dial starts on a day without one. */
+export async function getLastSleep(): Promise<{ bedtime: number; wakeTime: number } | null> {
+  const row = await prisma.diaryEntry.findFirst({
+    where: { bedtime: { not: null }, wakeTime: { not: null } },
+    orderBy: { date: "desc" },
+    select: { bedtime: true, wakeTime: true },
+  });
+  return row?.bedtime != null && row.wakeTime != null ? { bedtime: row.bedtime, wakeTime: row.wakeTime } : null;
 }
 
 export async function getDiaryEntry(dateKey: string): Promise<DiaryRow | null> {

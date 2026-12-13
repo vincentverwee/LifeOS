@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { getDiaryEntry, getMoodStrip, getOnThisDay, getRecentDiary } from "@/lib/data/diary";
+import { getDiaryEntry, getLastSleep, getMoodStrip, getOnThisDay, getRecentDiary } from "@/lib/data/diary";
 import { getTodayKey } from "@/lib/today";
 import { parseDateKey } from "@/lib/format";
 import { DiaryForm } from "@/components/diary/DiaryForm";
@@ -15,11 +15,12 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
   const { before: rawBefore } = await searchParams;
   const before = parseDateKey(rawBefore) ?? undefined;
   const todayKey = await getTodayKey();
-  const [entry, memories, moods, recent] = await Promise.all([
+  const [entry, memories, moods, recent, lastSleep] = await Promise.all([
     getDiaryEntry(todayKey),
     getOnThisDay(todayKey),
     getMoodStrip(todayKey, 30),
     getRecentDiary(PAGE, before),
+    getLastSleep(),
   ]);
 
   return (
@@ -28,7 +29,7 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
 
       <section className="card">
         <h2 className="mb-3 font-semibold text-foreground">Today</h2>
-        <DiaryForm key={todayKey} date={todayKey} entry={entry} placeholder="Add something…" />
+        <DiaryForm key={todayKey} date={todayKey} entry={entry} placeholder="Add something…" lastSleep={lastSleep} />
       </section>
 
       <section className="flex flex-col gap-3">

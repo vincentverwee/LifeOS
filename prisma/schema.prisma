@@ -785,8 +785,11 @@ model DiaryEntry {
   date      DateTime @unique @db.Date
   text      String
   mood      Int?
-  /// Hours slept the night before, in half hours (0–16); null = not logged.
+  /// Hours slept the night before (0–24); from bedtime/wakeTime when those are set, older days in half hours. null = not logged.
   sleepHours Float?
+  /// Last night's bedtime and this morning's wake time, minutes after midnight in 5-minute steps; both or neither.
+  bedtime   Int?
+  wakeTime  Int?
   /// Energy 1–5; null = not logged.
   energy    Int?
   createdAt DateTime @default(now())

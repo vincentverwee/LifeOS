@@ -1,26 +1,29 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Minus, Plus } from "lucide-react";
-import {
-  addDiaryBit,
-  deleteDiaryEntry,
-  saveDiaryEntry,
-  setDiaryCheckIn,
-  type CheckInField,
-  type DiaryFormState,
-} from "@/lib/actions/diary";
-import { diaryBits, ENERGY, formatSleep, MAX_BIT_LENGTH, MAX_SLEEP, MOODS } from "@/lib/diary/onThisDay";
+import { addDiaryBit, deleteDiaryEntry, saveDiaryEntry, type DiaryFormState } from "@/lib/actions/diary";
+import { diaryBits, MAX_BIT_LENGTH } from "@/lib/diary/onThisDay";
+import { SleepDial } from "./SleepDial";
 import type { DiaryRow } from "@/lib/data/diary";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 /**
  * One day of the diary: its bits so far, a quick box that adds another one to the end,
- * the check-in (mood, sleep, energy; each saved on tap), and an Edit mode that rewrites
+ * the check-in dial (sleep times, mood, energy; each saved when let go), and an Edit mode that rewrites
  * the whole day (one bit per line) or deletes it.
  */
-export function DiaryForm({ date, entry, placeholder }: { date: string; entry: DiaryRow | null; placeholder: string }) {
+export function DiaryForm({
+  date,
+  entry,
+  placeholder,
+  lastSleep,
+}: {
+  date: string;
+  entry: DiaryRow | null;
+  placeholder: string;
+  lastSleep: { bedtime: number; wakeTime: number } | null;
+}) {
   const bits = entry ? diaryBits(entry.text) : [];
   const [editing, setEditing] = useState(false);
 
@@ -54,117 +57,9 @@ export function DiaryForm({ date, entry, placeholder }: { date: string; entry: D
           )}
         </>
       )}
-      <CheckIn date={date} entry={entry} />
-    </div>
-  );
-}
-
-/** Mood, last night's sleep and energy: each saved as soon as it's tapped (tap again to clear). */
-function CheckIn({ date, entry }: { date: string; entry: DiaryRow | null }) {
-  const [values, setValues] = useState({
-    mood: entry?.mood ?? null,
-    sleepHours: entry?.sleepHours ?? null,
-    energy: entry?.energy ?? null,
-  });
-  const [, start] = useTransition();
-  const sleep = values.sleepHours;
-
-  function set(field: CheckInField, value: number | null) {
-    setValues((v) => ({ ...v, [field]: value }));
-    const formData = new FormData();
-    formData.set("date", date);
-    formData.set("field", field);
-    formData.set("value", value === null ? "" : String(value));
-    start(() => setDiaryCheckIn(formData));
-  }
-
-  return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3">
-      <MoodPicker mood={values.mood} onPick={(m) => set("mood", m)} />
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-ink-muted">Slept</span>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => set("sleepHours", sleep! - 0.5)}
-            disabled={sleep === null || sleep <= 0}
-            aria-label="Half an hour less sleep"
-            className="btn btn-outline flex h-11 w-11 shrink-0"
-          >
-            <Minus size={18} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => sleep !== null && set("sleepHours", null)}
-            aria-label={sleep === null ? "Sleep not logged" : `Slept ${formatSleep(sleep)}, tap to clear`}
-            className="btn btn-ghost h-11 w-16 px-0 text-center font-mono tabular-nums text-foreground"
-          >
-            {sleep === null ? "–" : formatSleep(sleep)}
-          </button>
-          <button
-            type="button"
-            onClick={() => set("sleepHours", sleep === null ? 7 : sleep + 0.5)}
-            disabled={sleep !== null && sleep >= MAX_SLEEP}
-            aria-label="Half an hour more sleep"
-            className="btn btn-outline flex h-11 w-11 shrink-0"
-          >
-            <Plus size={18} aria-hidden="true" />
-          </button>
-        </div>
+      <div className="border-t border-border pt-3">
+        <SleepDial date={date} entry={entry} lastSleep={lastSleep} />
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-ink-muted">Energy</span>
-        <div role="radiogroup" aria-label="Energy" className="flex items-end gap-1">
-          {ENERGY.map((label, i) => {
-            const value = i + 1;
-            const on = values.energy === value;
-            const filled = values.energy !== null && value <= values.energy;
-            return (
-              <button
-                key={label}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={label}
-                title={label}
-                onClick={() => set("energy", on ? null : value)}
-                className="flex h-11 w-9 items-end justify-center"
-              >
-                <span
-                  className={`w-5 rounded-sm ${filled ? "bg-primary" : "bg-surface-muted"}`}
-                  style={{ height: `${30 + i * 15}%` }}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MoodPicker({ mood, onPick }: { mood: number | null; onPick: (mood: number | null) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Mood" className="flex justify-between gap-1">
-      {MOODS.map((m) => {
-        const on = mood === m.value;
-        return (
-          <button
-            key={m.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={m.label}
-            title={m.label}
-            onClick={() => onPick(on ? null : m.value)}
-            className={`btn flex h-11 w-11 items-center justify-center text-2xl ${
-              on ? "bg-primary/15 ring-2 ring-primary" : "opacity-60 grayscale hover:opacity-100 hover:grayscale-0"
-            }`}
-          >
-            {m.face}
-          </button>
-        );
-      })}
     </div>
   );
 }
