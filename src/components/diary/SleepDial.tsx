@@ -34,7 +34,13 @@ function arcPath(bed: number, wake: number): string {
   return `M ${s.x} ${s.y} A ${RING} ${RING} 0 ${span > 720 ? 1 : 0} 1 ${e.x} ${e.y}`;
 }
 
-type Drag = { target: "bed" | "wake" | "arc"; startAngle: number; bed: number; wake: number };
+type Drag = {
+  target: "bed" | "wake" | "arc";
+  startAngle: number;
+  bed: number;
+  wake: number;
+  now: { bedtime: number; wakeTime: number };
+};
 
 /**
  * The check-in as one dial, like a phone's sleep schedule: drag the bed / alarm handle (or the
@@ -100,30 +106,34 @@ export function SleepDial({
   function onDown(target: Drag["target"], e: PointerEvent<SVGElement>) {
     e.preventDefault();
     svg.current!.setPointerCapture(e.pointerId);
-    drag.current = { target, startAngle: angleOf(e), bed: sleep.bedtime, wake: sleep.wakeTime };
+    drag.current = { target, startAngle: angleOf(e), bed: sleep.bedtime, wake: sleep.wakeTime, now: sleep };
   }
 
   function onMove(e: PointerEvent<SVGSVGElement>) {
     const d = drag.current;
     if (!d) return;
     const angle = angleOf(e);
-    if (d.target === "bed") setSleep((s) => ({ ...s, bedtime: angleToMinutes(angle) }));
-    else if (d.target === "wake") setSleep((s) => ({ ...s, wakeTime: angleToMinutes(angle) }));
-    else {
-      // 1° = 4 minutes; wrapping makes the jump over 0:00 harmless.
-      const shift = (angle - d.startAngle) * 4;
-      setSleep({ bedtime: wrapMinutes(d.bed + shift), wakeTime: wrapMinutes(d.wake + shift) });
-    }
+    // 1° = 4 minutes; wrapping makes the jump over 0:00 harmless.
+    const shift = (angle - d.startAngle) * 4;
+    d.now =
+      d.target === "bed"
+        ? { ...d.now, bedtime: angleToMinutes(angle) }
+        : d.target === "wake"
+          ? { ...d.now, wakeTime: angleToMinutes(angle) }
+          : { bedtime: wrapMinutes(d.bed + shift), wakeTime: wrapMinutes(d.wake + shift) };
+    setSleep(d.now);
   }
 
   function onUp() {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    if (sleepSet && d.bed === sleep.bedtime && d.wake === sleep.wakeTime) return;
+    // Read the drag's own latest times: `sleep` may not have re-rendered since the last move.
+    if (sleepSet && d.bed === d.now.bedtime && d.wake === d.now.wakeTime) return;
+    setSleep(d.now);
     setSleepSet(true);
     setOldHours(null);
-    saveSleep(sleep);
+    saveSleep(d.now);
   }
 
   function onHandleKey(which: "bedtime" | "wakeTime", e: KeyboardEvent) {
@@ -402,7 +412,8 @@ function EnergyMeter({
           const next = s.moved
             ? clamp(s.level + Math.round((s.y - e.clientY) / segment))
             : clamp(Math.ceil((rect.bottom - e.clientY) / (rect.height / 5)));
-          if (next === energy) return;
+          // Compare with where the swipe started: the move already put `next` on screen.
+          if (next === s.level) return;
           onChange(next);
           onCommit(next);
         }}
