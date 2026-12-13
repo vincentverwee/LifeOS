@@ -35,16 +35,18 @@ export async function syncCategoryRoutines(pairs: { categoryId: string; date: Da
   }
 }
 
-/** Just linked: log every past day with an expense in the category. */
-export async function backfillCategoryRoutine(routineId: string, categoryId: string): Promise<void> {
+/** Just linked: log every past day with an expense in the category (or only those from `since`). */
+export async function backfillCategoryRoutine(routineId: string, categoryId: string, since?: Date): Promise<void> {
   const today = new Date(`${await getTodayKey()}T00:00:00Z`);
-  const days = await prisma.expense.groupBy({ by: ["date"], where: { categoryId, date: { lte: today } } });
+  const days = await prisma.expense.groupBy({ by: ["date"], where: { categoryId, date: { lte: today, gte: since } } });
   if (days.length === 0) return;
   await prisma.routineLog.createMany({
     data: days.map((d) => ({ routineId, doneOn: d.date })),
     skipDuplicates: true,
   });
 }
+
+const CATCH_UP_DAYS = 7;
 
 /**
  * Called by /api/push/cron: a day an expense was dated ahead of time isn't logged when it's
@@ -55,8 +57,10 @@ export async function catchUpCategoryRoutines(): Promise<void> {
     where: { source: { startsWith: CATEGORY_SOURCE_PREFIX } },
     select: { id: true, source: true },
   });
+  // Only days that just arrived can be missing; a week covers missed cron runs.
+  const since = new Date(Date.now() - CATCH_UP_DAYS * 86_400_000);
   for (const r of routines) {
     const categoryId = categoryIdOf(r.source);
-    if (categoryId) await backfillCategoryRoutine(r.id, categoryId);
+    if (categoryId) await backfillCategoryRoutine(r.id, categoryId, since);
   }
 }
