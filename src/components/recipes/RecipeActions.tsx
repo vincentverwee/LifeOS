@@ -14,7 +14,7 @@ export function RecipeActions({ id, madeOn, todayKey }: { id: string; madeOn: st
   function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, then?: () => void) {
     setError(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await action().catch(() => ({ ok: false as const, error: "Couldn't save that. Check your connection and try again." }));
       if (!result.ok) setError(result.error);
       else then?.();
     });

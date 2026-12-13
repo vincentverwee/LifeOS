@@ -28,7 +28,7 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
   function run(action: () => Promise<CategoryResult>, onOk?: () => void) {
     setError(null);
     startTransition(async () => {
-      const result = await action();
+      const result = await action().catch(() => ({ ok: false as const, error: "Couldn't save that. Check your connection and try again." }));
       if (result.ok) onOk?.();
       else {
         setError(result.error);

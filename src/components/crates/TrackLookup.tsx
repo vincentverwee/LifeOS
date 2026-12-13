@@ -6,8 +6,10 @@ import type { UsbRow } from "@/lib/data/crates";
 import type { DiscogsHit } from "@/lib/crates/discogs";
 import { matchKey, usbLine } from "@/lib/crates/usb";
 
-export type Lookup = { usb: UsbRow[]; discogs: DiscogsHit[]; mine: string | null };
+export type Lookup = { usb: UsbRow[]; discogs: DiscogsHit[]; mine: string | null; failed?: boolean };
 const EMPTY: Lookup = { usb: [], discogs: [], mine: null };
+// Kept apart from EMPTY so a failed check never reads as "not on your USB".
+const FAILED: Lookup = { ...EMPTY, failed: true };
 
 /** Fetches /api/crates/lookup 350 ms after the last keystroke; `null` while it's waiting. */
 export function useLookup(params: Record<string, string>, enabled = true): Lookup | null {
@@ -19,8 +21,8 @@ export function useLookup(params: Record<string, string>, enabled = true): Looku
     const abort = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/crates/lookup?${query}`, { signal: abort.signal })
-        .then((r) => (r.ok ? r.json() : EMPTY))
-        .catch(() => (abort.signal.aborted ? null : EMPTY))
+        .then((r) => (r.ok ? r.json() : FAILED))
+        .catch(() => (abort.signal.aborted ? null : FAILED))
         .then((data: Lookup | null) => data && setResult({ query, data }));
     }, 350);
     return () => {
@@ -64,7 +66,9 @@ export function TrackLookup({
 
   return (
     <div className="flex flex-col gap-2" aria-live="polite">
-      {key && data && (
+      {key && !data && <p className="text-sm text-ink-muted">Checking your USB…</p>}
+      {key && data?.failed && <p className="text-sm text-ink-muted">Couldn&apos;t check your USB right now.</p>}
+      {key && data && !data.failed && (
         <p className="text-sm">
           {onUsbNow ? (
             <span className="text-foreground">✓ On your USB · {usbLine(onUsbNow)}</span>

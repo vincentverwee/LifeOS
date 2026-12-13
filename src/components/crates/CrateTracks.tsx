@@ -24,7 +24,16 @@ export function CrateTracks({ crateId, items, allTracks, wanted }: { crateId: st
   const [q, setQ] = useState("");
   const [undo, setUndo] = useState<{ message: string; trackId: string; restore: { position: number; note: string | null } } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, start] = useTransition();
+  const [, startTransition] = useTransition();
+  // A throw (offline) would swap the page for the error screen; the optimistic list falls back on its own.
+  const start = (fn: () => Promise<void>) =>
+    startTransition(async () => {
+      try {
+        await fn();
+      } catch {
+        setError("Couldn't save that. Check your connection and try again.");
+      }
+    });
 
   // The undo pill goes after 5 s, like Wash's.
   useEffect(() => {

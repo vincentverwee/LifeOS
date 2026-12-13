@@ -58,6 +58,9 @@ function TodoRow({
  * catch up with ("Message Louise": ticking logs a message today), each with a sheep box.
  * Ticked rows slide off to the right; "Undo" stays for a few seconds.
  */
+// A throw (offline, server down) would otherwise swap the page for the error screen.
+const FAILED = { ok: false as const, error: "Couldn't save that. Check your connection and try again." };
+
 export function ReminderList({
   reminders,
   routines,
@@ -89,7 +92,7 @@ export function ReminderList({
     startTransition(async () => {
       addTicked(key);
       // Keep the row until it has slid away, even when the server is quicker.
-      const [result] = await Promise.all([completeReminder(reminder.id, reminder.dueOn), wait(SLIDE_OUT_MS)]);
+      const [result] = await Promise.all([completeReminder(reminder.id, reminder.dueOn), wait(SLIDE_OUT_MS)]).catch(() => [FAILED] as const);
       if (result.ok) {
         setUndo({
           key,
@@ -108,8 +111,9 @@ export function ReminderList({
     setError(null);
     startTransition(async () => {
       addTicked(key);
-      await Promise.all([logRoutineToday(routine.id), wait(SLIDE_OUT_MS)]);
-      setUndo({ key, title: routine.name, label: "Done today", run: () => unlogRoutineToday(routine.id) });
+      const [result] = await Promise.all([logRoutineToday(routine.id).then(() => ({ ok: true as const })), wait(SLIDE_OUT_MS)]).catch(() => [FAILED] as const);
+      if (result.ok) setUndo({ key, title: routine.name, label: "Done today", run: () => unlogRoutineToday(routine.id) });
+      else setError(result.error);
     });
   }
 
@@ -118,7 +122,7 @@ export function ReminderList({
     setError(null);
     startTransition(async () => {
       addTicked(key);
-      const [result] = await Promise.all([logMessageToday(person.id), wait(SLIDE_OUT_MS)]);
+      const [result] = await Promise.all([logMessageToday(person.id), wait(SLIDE_OUT_MS)]).catch(() => [FAILED] as const);
       if (result.ok) {
         // Already logged elsewhere today: there's nothing of ours to undo.
         if (result.created) {
@@ -133,7 +137,14 @@ export function ReminderList({
   function undoTick(target: Undo) {
     setUndo(null);
     setReturning(target.key);
-    startTransition(target.run);
+    startTransition(async () => {
+      try {
+        await target.run();
+      } catch {
+        setReturning(null);
+        setError(FAILED.error);
+      }
+    });
   }
 
   const empty = reminders.length === 0 && routines.length === 0 && catchUps.length === 0;

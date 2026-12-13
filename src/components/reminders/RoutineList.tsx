@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { logRoutineToday, unlogRoutineToday } from "@/lib/actions/routines";
 import { describeRhythm, describeSince, isDue, isOverdue, routineLink, type Routine } from "@/lib/reminders/routines";
 import { SheepCheckbox } from "./SheepCheckbox";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 
 /**
  * Last done: how long ago each item was done. The sheep is ticked when it was done today;
@@ -16,16 +17,22 @@ export function RoutineList({ routines, todayKey }: { routines: Routine[]; today
     new Map(),
     (prev, [id, done]) => new Map(prev).set(id, done)
   );
-  const [, startTransition] = useTransition();
+  const { run, error } = useQuickAction();
 
   function toggle(routine: Routine, doneToday: boolean) {
-    startTransition(async () => {
+    run(async () => {
       setToggled([routine.id, !doneToday]);
-      await (doneToday ? unlogRoutineToday(routine.id) : logRoutineToday(routine.id));
+      return doneToday ? unlogRoutineToday(routine.id) : logRoutineToday(routine.id);
     });
   }
 
   return (
+    <>
+    {error && (
+      <p role="alert" className="text-sm text-critical">
+        {error}
+      </p>
+    )}
     <ul className="flex flex-col gap-2">
       {routines.map((routine) => {
         const doneToday = toggled.get(routine.id) ?? routine.lastDoneOn === todayKey;
@@ -63,5 +70,6 @@ export function RoutineList({ routines, todayKey }: { routines: Routine[]; today
         );
       })}
     </ul>
+    </>
   );
 }

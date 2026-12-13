@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import {
   setWornInWash,
   setWornItemInWash,
@@ -12,6 +12,7 @@ import {
 import type { ClothingStatus, WashGroup } from "@/lib/wardrobe/types";
 import { SheepCheckbox } from "@/components/reminders/SheepCheckbox";
 import { ItemPhoto } from "./ItemPhoto";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 
 export type WornPiece = {
   id: string;
@@ -51,7 +52,8 @@ type Props = {
 export function WearButton(props: Props) {
   const outfit = props.outfitId !== undefined ? props : null;
   const item = props.outfitId === undefined ? props : null;
-  const [pending, start] = useTransition();
+  // Shows a failure inline; the optimistic flip falls back on its own.
+  const { pending, run, error } = useQuickAction();
   // Flips at once; the server's re-render confirms it (or puts it back on failure).
   const [worn, setWorn] = useOptimistic(props.wornToday);
   // id → in the basket, until the re-render brings the real state.
@@ -67,9 +69,9 @@ export function WearButton(props: Props) {
   const undo = () => (outfit ? unwearToday(outfit.outfitId) : unwearItemToday(item!.itemId));
 
   function toggle(ids: string[], inWash: boolean) {
-    start(async () => {
+    run(async () => {
       setTicked([ids, inWash]);
-      await (outfit ? setWornInWash(outfit.outfitId, ids, inWash) : setWornItemInWash(item!.itemId, inWash));
+      return outfit ? setWornInWash(outfit.outfitId, ids, inWash) : setWornItemInWash(item!.itemId, inWash);
     });
   }
 
@@ -81,21 +83,30 @@ export function WearButton(props: Props) {
     );
   }
 
+  const errorLine = error && (
+    <p role="alert" className="px-2 text-sm text-critical">
+      {error}
+    </p>
+  );
+
   if (!worn) {
     return (
+      <>
       <button
         type="button"
         disabled={pending}
         onClick={() =>
-          start(async () => {
+          run(async () => {
             setWorn(true);
-            await wear();
+            return wear();
           })
         }
         className="btn btn-primary flex min-h-12 w-full items-center justify-center gap-2 px-4 text-base font-semibold"
       >
         Wore this today
       </button>
+      {errorLine}
+      </>
     );
   }
 
@@ -116,9 +127,9 @@ export function WearButton(props: Props) {
           type="button"
           disabled={pending}
           onClick={() =>
-            start(async () => {
+            run(async () => {
               setWorn(false);
-              await undo();
+              return undo();
             })
           }
           className="btn btn-ghost inline-flex min-h-11 px-3 text-sm"
@@ -176,6 +187,7 @@ export function WearButton(props: Props) {
           </ul>
         </div>
       )}
+      {errorLine}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { addNote, deleteNote, updateNote, type PeopleFormState } from "@/lib/act
 import { formatDay } from "@/lib/reminders/schedule";
 import type { NoteRow } from "@/lib/data/people";
 import { keepInput } from "@/components/people/keepInput";
-import { useQuickAction } from "@/components/people/useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 const FIELD = "field";

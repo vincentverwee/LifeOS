@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { TripCard } from '@/components/waypoint/trips/TripCard';
 import { TripDialog } from '@/components/waypoint/trips/TripDialog';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { UndoBar } from '@/components/ui/UndoBar';
 import { TripSummary } from '@/lib/waypoint/types';
 import { CreateTripInput, createTrip, updateTrip, deleteTrip } from '@/lib/actions/waypoint';
 import { CalendarClock, Plus } from 'lucide-react';
@@ -86,9 +87,16 @@ export function TripsList({
     }
   }
 
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   async function handleDelete(id: string) {
-    await deleteTrip(id);
-    setTrips((prev) => prev.filter((t) => t.id !== id));
+    setDeleteError(null);
+    try {
+      await deleteTrip(id);
+      setTrips((prev) => prev.filter((t) => t.id !== id));
+    } catch {
+      setDeleteError("Couldn't delete that trip. Check your connection and try again.");
+    }
   }
 
   return (
@@ -175,6 +183,7 @@ export function TripsList({
         defaultVan={planning || filter.kind === 'van'}
         planning={planning}
       />
+      <UndoBar error={deleteError} />
     </>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AlarmClock, BedDouble } from "lucide-react";
 import { setDiaryCheckIn, setDiarySleep, type CheckInField } from "@/lib/actions/diary";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { ENERGY, formatSleep, MOODS } from "@/lib/diary/onThisDay";
 import {
   angleToMinutes,
@@ -65,7 +66,8 @@ export function SleepDial({
   const [oldHours, setOldHours] = useState(logged ? null : (entry?.sleepHours ?? null));
   const [mood, setMood] = useState(entry?.mood ?? null);
   const [energy, setEnergy] = useState(entry?.energy ?? null);
-  const [, start] = useTransition();
+  // The dial stays where it was dragged; a failed save says so under it.
+  const { run, error } = useQuickAction();
 
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -87,7 +89,7 @@ export function SleepDial({
     formData.set("date", date);
     formData.set("bedtime", next ? String(next.bedtime) : "");
     formData.set("wakeTime", next ? String(next.wakeTime) : "");
-    start(() => setDiarySleep(formData));
+    run(() => setDiarySleep(formData));
   }
 
   function saveCheckIn(field: CheckInField, value: number | null) {
@@ -95,7 +97,7 @@ export function SleepDial({
     formData.set("date", date);
     formData.set("field", field);
     formData.set("value", value === null ? "" : String(value));
-    start(() => setDiaryCheckIn(formData));
+    run(() => setDiaryCheckIn(formData));
   }
 
   function angleOf(e: PointerEvent) {
@@ -265,6 +267,11 @@ export function SleepDial({
             </ClearButton>
           )}
         </div>
+      )}
+      {error && (
+        <p role="alert" className="text-center text-sm text-critical">
+          {error}
+        </p>
       )}
     </div>
   );

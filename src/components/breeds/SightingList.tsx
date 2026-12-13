@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
-import { useQuickAction } from "@/components/people/useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { SightingFields, withPhoto, type PhotoChoice } from "@/components/breeds/SightingForm";
 import { deleteSighting, updateSighting, type SightingFormState } from "@/lib/actions/breeds";
 import { sightingPhotoUrl } from "@/lib/breeds/breeds";

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { addPartnerGift, deleteWish, updateWish, type PeopleFormState } from "@/lib/actions/people";
 import { keepInput } from "@/components/people/keepInput";
-import { useQuickAction } from "@/components/people/useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { formatCurrency } from "@/lib/format";
 

@@ -147,7 +147,7 @@ export function AddFund() {
 
   function search() {
     start(async () => {
-      const res = await lookupFunds(query);
+      const res = await lookupFunds(query).catch(() => ({ ok: false as const, error: "Couldn't search right now. Check your connection." }));
       if (res.ok) {
         setHits(res.hits);
         setSearchError(res.hits.length === 0 ? "Nothing found. Try the fund's name or ticker." : null);

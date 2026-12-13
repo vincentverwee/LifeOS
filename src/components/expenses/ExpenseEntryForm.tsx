@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import type { Period } from "@/lib/data/periods";
 import type { Category } from "@/lib/data/categories";
 import type { CategoryDto } from "@/lib/actions/categories";
-import { createExpenseFromForm, type CreateExpenseFormState } from "@/lib/actions/expenses";
+import { createExpenseFromForm, deleteExpense, type CreateExpenseFormState } from "@/lib/actions/expenses";
 import { CategoryGrid } from "@/components/expenses/CategoryGrid";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { MAX_AMOUNT, formatCurrency, formatDate, hasOperator, parseAmount, toDateInputValue } from "@/lib/format";
@@ -76,6 +76,8 @@ export function ExpenseEntryForm({
   const [dateChoice, setDateChoice] = useState<DateChoice>("today");
   const [otherDate, setOtherDate] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  /** The expense just saved online, so its message can offer Undo. */
+  const [undoId, setUndoId] = useState<string | null>(null);
   const [opsOpen, setOpsOpen] = useState(false);
   // Beer only. The pub stays after a save (the next round is usually at the same one).
   const [pubName, setPubName] = useState("");
@@ -106,6 +108,7 @@ export function ExpenseEntryForm({
 
   function resetAfterSave(message: string) {
     setSavedMessage(message);
+    setUndoId(null);
     setAmount("");
     setNote("");
     setShowNote(false);
@@ -124,7 +127,9 @@ export function ExpenseEntryForm({
       const beerPub = category?.pintPrice != null ? pub : null;
       const label =
         `${parsed !== null ? formatCurrency(parsed) : ""}${category ? ` · ${category.name}` : ""}` +
-        (beerPub && pubName.trim() ? ` at ${pubName.trim()}` : "");
+        (beerPub && pubName.trim() ? ` at ${pubName.trim()}` : "") +
+        // The date choice stays for the next entry, so say it whenever it isn't today.
+        (date && date !== today ? ` · ${dateChoice === "yesterday" ? "yesterday" : formatDate(date)}` : "");
 
       let result: CreateExpenseFormState | undefined;
       let failedOnline = false;
@@ -168,6 +173,7 @@ export function ExpenseEntryForm({
 
       if (result?.ok) {
         resetAfterSave(`Saved ${label}` + (result.movedTo ? ` · in ${result.movedTo}` : ""));
+        setUndoId(clientId);
         if (fromBeer.current && category?.pintPrice != null) router.push("/beer");
       } else {
         setSavedMessage(null);
@@ -358,7 +364,23 @@ export function ExpenseEntryForm({
         </div>
         <p className="min-h-5 text-sm text-ink-muted" aria-live="polite">
           {savedMessage ? (
-            <span className="text-positive-text">✓ {savedMessage}</span>
+            <span className="text-positive-text">
+              ✓ {savedMessage}
+              {undoId && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const id = undoId;
+                    setUndoId(null);
+                    const r = await deleteExpense(id).catch(() => ({ ok: false as const, error: "Couldn't undo. Delete it under Expenses." }));
+                    setSavedMessage(r.ok ? "Removed" : r.error);
+                  }}
+                  className="btn btn-ghost ml-1 inline-flex min-h-11 px-3 font-semibold text-foreground"
+                >
+                  Undo
+                </button>
+              )}
+            </span>
           ) : !online ? (
             <span className="text-warning-text">Offline: expenses are kept on this phone until you&apos;re back online.</span>
           ) : (

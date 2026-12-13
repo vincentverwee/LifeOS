@@ -17,7 +17,7 @@ import {
 } from "@/lib/people/family";
 import { GroupDot } from "./GroupDot";
 import { keepInput } from "./keepInput";
-import { useQuickAction } from "./useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 
 const FIELD = "field";
 

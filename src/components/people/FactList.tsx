@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { addFact, deleteFact, updateFact, type PeopleFormState } from "@/lib/actions/people";
 import type { FactRow } from "@/lib/data/people";
 import { keepInput } from "@/components/people/keepInput";
-import { useQuickAction } from "@/components/people/useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
 
 const FIELD = "field";

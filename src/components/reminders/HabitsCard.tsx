@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { HABIT_GROUPS, HABITS, type HabitKey } from "@/lib/reminders/habits";
 import { setHabitsOn, toggleHabitToday } from "@/lib/actions/habits";
-import { useQuickAction } from "@/components/people/useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 import { SheepCheckbox } from "./SheepCheckbox";
 import { GROUP_STYLE } from "./habitStyle";
 

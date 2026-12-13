@@ -12,6 +12,7 @@ import { SavingsTrendChart } from "@/components/dashboard/SavingsTrendChartLazy"
 import { DebtsList } from "@/components/dashboard/DebtsList";
 import { getDueSubscriptions } from "@/lib/data/subscriptions";
 import { DueSubscriptions } from "@/components/subscriptions/DueSubscriptions";
+import { PendingExpenses } from "@/components/expenses/PendingExpenses";
 
 function daysBetween(fromKey: string, toKey: string): number {
   return Math.round((Date.parse(`${toKey}T00:00:00Z`) - Date.parse(`${fromKey}T00:00:00Z`)) / 86_400_000);
@@ -92,6 +93,9 @@ export default async function TodayPage() {
       <Suspense>
         <DueSubscriptionsCard todayKey={todayKey} />
       </Suspense>
+
+      {/* Offline entries aren't in the totals below until they sync: say so here too, not only on Add. */}
+      <PendingExpenses />
 
       {running.map((entry, i) => (
         <TodayPanel

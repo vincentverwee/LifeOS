@@ -2,7 +2,7 @@
 
 import { useOptimistic } from "react";
 import { setTracking } from "@/lib/actions/people";
-import { useQuickAction } from "./useQuickAction";
+import { useQuickAction } from "@/components/ui/useQuickAction";
 
 /**
  * The "Track seen / messaged" switch on someone's page: shows or hides the Saw them /
