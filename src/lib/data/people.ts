@@ -396,3 +396,19 @@ export async function getTripCompanions(): Promise<{ id: string; name: string; g
   }
   return [...byPerson.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** Your own gift wantlist, newest first. */
+export async function getWishes() {
+  const rows = await prisma.wishItem.findMany({ orderBy: { createdAt: "desc" } });
+  return rows.map((w) => ({ id: w.id, title: w.title, price: w.price === null ? null : Number(w.price), link: w.link, note: w.note }));
+}
+
+/** The partner's Person here (first name match, case-insensitive) and their open gift titles, for the wantlist page. */
+export async function findPartnerPerson(name: string): Promise<{ id: string; giftTitles: string[] } | null> {
+  const person = await prisma.person.findFirst({
+    where: { name: { equals: name, mode: "insensitive" } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, gifts: { where: { status: { not: "given" } }, select: { title: true } } },
+  });
+  return person && { id: person.id, giftTitles: person.gifts.map((g) => g.title) };
+}

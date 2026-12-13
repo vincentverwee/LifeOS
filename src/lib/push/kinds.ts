@@ -50,6 +50,11 @@ export const PUSH_KINDS = [
     label: "Partner studying",
     description: "When the other site's study timer starts (needs PARTNER_* set on both sites).",
   },
+  {
+    key: "partner-wish",
+    label: "Partner's wantlist",
+    description: "When the other site adds something to its gift or vinyl wantlist (needs PARTNER_* set on both sites).",
+  },
 ] as const;
 
 export type PushKind = (typeof PUSH_KINDS)[number]["key"];
@@ -60,11 +65,11 @@ export function isPushKind(value: unknown): value is PushKind {
   return typeof value === "string" && (ALL_PUSH_KINDS as string[]).includes(value);
 }
 
-/** Kinds sent at a time of day (all but the timer nudge and the partner's study start). */
-export type TimedPushKind = Exclude<PushKind, "timer" | "partner-study">;
+/** Kinds sent at a time of day (all but the timer nudge and the partner's pushes). */
+export type TimedPushKind = Exclude<PushKind, "timer" | "partner-study" | "partner-wish">;
 
 export function isTimedPushKind(value: unknown): value is TimedPushKind {
-  return isPushKind(value) && value !== "timer" && value !== "partner-study";
+  return isPushKind(value) && value !== "timer" && value !== "partner-study" && value !== "partner-wish";
 }
 
 /** A device's chosen times ("HH:MM" per kind); missing kinds use the default. */

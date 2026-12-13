@@ -8,7 +8,9 @@ import { parseAmount, parseDateKey } from "@/lib/format";
 import { getTodayKey, readPastDate } from "@/lib/today";
 import { isGiftStatus, isValidBirthday, type GiftStatus } from "@/lib/people/birthdays";
 import { orientLink } from "@/lib/people/links";
-import { getTrackDefault } from "@/lib/data/people";
+import { findPartnerPerson, getTrackDefault } from "@/lib/data/people";
+import { notifyPartnerWish, partnerName } from "@/lib/data/partner";
+import { after } from "next/server";
 import { isUuid } from "@/lib/waypoint/uuid";
 import { knownError } from "@/lib/prismaErrors";
 
@@ -171,6 +173,58 @@ export async function deleteGift(id: string): Promise<void> {
   await requireAuth();
   await prisma.gift.deleteMany({ where: { id } });
   revalidate();
+}
+
+// --- Wantlist (yours, read by the partner site) ---
+
+export async function addWish(_prev: PeopleFormState, formData: FormData): Promise<PeopleFormState> {
+  await requireAuth();
+  const fields = readGift(formData);
+  if (typeof fields === "string") return { ok: false, error: fields };
+  const wish = await prisma.wishItem.create({
+    data: { title: fields.title, price: fields.price, link: fields.link, note: optional(formData, "note", 200) },
+    select: { id: true, title: true },
+  });
+  after(() => notifyPartnerWish(wish.id, wish.title));
+  revalidate();
+  return { ok: true };
+}
+
+export async function updateWish(_prev: PeopleFormState, formData: FormData): Promise<PeopleFormState> {
+  await requireAuth();
+  const fields = readGift(formData);
+  if (typeof fields === "string") return { ok: false, error: fields };
+  const { count } = await prisma.wishItem.updateMany({
+    where: { id: String(formData.get("id") ?? "") },
+    data: { title: fields.title, price: fields.price, link: fields.link, note: optional(formData, "note", 200) },
+  });
+  if (count === 0) return { ok: false, error: "That item no longer exists." };
+  revalidate();
+  return { ok: true };
+}
+
+export async function deleteWish(id: string): Promise<void> {
+  await requireAuth();
+  await prisma.wishItem.deleteMany({ where: { id } });
+  revalidate();
+}
+
+/** Copies an item from the partner's wantlist into your gift ideas for them (once per title). */
+export async function addPartnerGift(item: { title: string; price: number | null; link: string | null }): Promise<PeopleFormState> {
+  await requireAuth();
+  const name = partnerName();
+  const person = name ? await findPartnerPerson(name) : null;
+  if (!person) return { ok: false, error: `Add ${name ?? "them"} to People first.` };
+  const title = String(item.title ?? "").trim().slice(0, 200);
+  if (!title) return { ok: false, error: "That item has no name." };
+  const price = typeof item.price === "number" && Number.isFinite(item.price) && item.price >= 0 ? item.price : null;
+  const link = typeof item.link === "string" && /^https?:\/\/\S+$/i.test(item.link) ? item.link.slice(0, 2000) : null;
+  const lower = title.toLowerCase();
+  if (!person.giftTitles.some((t) => t.toLowerCase() === lower)) {
+    await prisma.gift.create({ data: { personId: person.id, title, price, link } });
+  }
+  revalidate();
+  return { ok: true };
 }
 
 /** Checks the person exists before adding something to them. */

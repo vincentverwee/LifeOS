@@ -17,6 +17,8 @@ import { createExpense, deleteExpense } from "@/lib/actions/expenses";
 import { getRelease } from "@/lib/data/discogs";
 import { getTrackKeys } from "@/lib/data/crates";
 import { readTracklist } from "@/lib/crates/discogs";
+import { notifyPartnerWish } from "@/lib/data/partner";
+import { after } from "next/server";
 
 export type CratesFormState = { ok: false; error: string } | null;
 export type CratesResult = { ok: true } | { ok: false; error: string };
@@ -290,6 +292,8 @@ export async function saveVinyl(_prev: VinylFormState, fd: FormData): Promise<Vi
   const vinyl = id
     ? await prisma.vinyl.update({ where: { id }, data: { ...data, ...fromDiscogs }, select: { id: true } })
     : await prisma.vinyl.create({ data: { ...data, ...fromDiscogs, owned: fd.get("owned") === "1" }, select: { id: true } });
+  // A new record on the wantlist shows on the partner's site: tell them.
+  if (!id && fd.get("owned") !== "1") after(() => notifyPartnerWish(vinyl.id, `${data.artist} – ${data.title}`));
   revalidate();
   redirect(`/crates/vinyls/${vinyl.id}`);
 }

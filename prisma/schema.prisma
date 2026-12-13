@@ -648,6 +648,17 @@ model Gift {
   @@index([personId])
 }
 
+// Your own gift wantlist (People → Wantlist). The partner site reads it through
+// /api/partner/wantlist. CHECK `wish_item`.
+model WishItem {
+  id        String   @id @default(cuid())
+  title     String
+  price     Decimal? @db.Decimal(12, 2)
+  link      String?
+  note      String?
+  createdAt DateTime @default(now())
+}
+
 // A phone/browser that gets push notifications (Web Push). `kinds` are the
 // notifications it wants (src/lib/push/kinds.ts); `timeZone` decides when
 // "morning" and "evening" are. Removed when the push service says it's gone.

@@ -1,16 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { sendPush } from "@/lib/push/send";
-import { partnerName } from "@/lib/data/partner";
+import { partnerAuthorized as authorized, partnerName, pushPartnerKind } from "@/lib/data/partner";
 
-// Called by the other deployment (see PARTNER_* in CLAUDE.md); outside the passcode
-// proxy, so the shared secret is the only gate.
-function authorized(request: Request): boolean {
-  const secret = process.env.PARTNER_SECRET;
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return !!secret && given.length === expected.length && timingSafeEqual(given, expected);
-}
+// Called by the other deployment (see PARTNER_* in CLAUDE.md).
 
 /** Is this site's study timer running? Tracked-only timers (countsAsStudy off) don't count. */
 export async function GET(request: Request): Promise<Response> {
@@ -45,18 +36,5 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const payload = { title: `${name} started studying`, body: courses.join(", ") || "Studying", url: "/lessons", tag: "partner-study" };
-  const subs = await prisma.pushSubscription.findMany({ where: { kinds: { has: "partner-study" } } });
-  const sent: string[] = [];
-  for (const sub of subs) {
-    // Claimed first, like the scheduler: a retried POST never pushes twice.
-    const key = `${sub.id}:partner-study:${startedAt.toISOString()}`;
-    try {
-      await prisma.pushSent.create({ data: { key } });
-    } catch {
-      continue;
-    }
-    if (await sendPush(sub, payload)) sent.push(key);
-    else await prisma.pushSent.deleteMany({ where: { key } });
-  }
-  return Response.json({ devices: subs.length, sent });
+  return Response.json(await pushPartnerKind("partner-study", startedAt.toISOString(), payload));
 }

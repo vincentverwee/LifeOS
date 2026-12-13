@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { addGift, type PeopleFormState } from "@/lib/actions/people";
+import { addGift, addWish, type PeopleFormState } from "@/lib/actions/people";
 import { keepInput } from "@/components/people/keepInput";
 
 const FIELD = "field";
@@ -14,12 +14,13 @@ function SubmitButton({ pending }: { pending: boolean }) {
   );
 }
 
-/** A new gift idea: just the title, with price / link / occasion behind "More". */
-export function AddGiftForm({ personId }: { personId: string }) {
+/** A new gift idea (or, with `wish`, an item on your own wantlist): just the title, with the rest behind "More". */
+export function AddGiftForm({ personId, wish = false }: { personId?: string; wish?: boolean }) {
+  const label = wish ? "Something you'd like" : "Gift idea";
   const [more, setMore] = useState(false);
   const [key, setKey] = useState(0);
   const [state, formAction, pending] = useActionState(async (prev: PeopleFormState, formData: FormData) => {
-    const result = await addGift(prev, formData);
+    const result = await (wish ? addWish : addGift)(prev, formData);
     if (result?.ok) {
       setKey((k) => k + 1); // fresh, empty fields
       setMore(false);
@@ -29,7 +30,7 @@ export function AddGiftForm({ personId }: { personId: string }) {
 
   return (
     <form key={key} onSubmit={keepInput(formAction)} className="flex flex-col gap-2">
-      <input type="hidden" name="personId" value={personId} />
+      {personId && <input type="hidden" name="personId" value={personId} />}
       <div className="flex gap-2">
         <input
           name="title"
@@ -38,8 +39,8 @@ export function AddGiftForm({ personId }: { personId: string }) {
           maxLength={200}
           autoComplete="off"
           enterKeyHint="done"
-          aria-label="Gift idea"
-          placeholder="Gift idea"
+          aria-label={label}
+          placeholder={label}
           className={`${FIELD} min-w-0 flex-1`}
         />
         <SubmitButton pending={pending} />
@@ -56,11 +57,11 @@ export function AddGiftForm({ personId }: { personId: string }) {
               className={`${FIELD} w-28 shrink-0`}
             />
             <input
-              name="occasion"
+              name={wish ? "note" : "occasion"}
               type="text"
-              maxLength={100}
-              aria-label="Occasion (optional)"
-              placeholder="Birthday, Christmas…"
+              maxLength={wish ? 200 : 100}
+              aria-label={wish ? "Note (optional)" : "Occasion (optional)"}
+              placeholder={wish ? "Size, colour…" : "Birthday, Christmas…"}
               className={`${FIELD} min-w-0 flex-1`}
             />
           </div>
@@ -68,7 +69,7 @@ export function AddGiftForm({ personId }: { personId: string }) {
         </div>
       ) : (
         <button type="button" onClick={() => setMore(true)} className="btn btn-ghost -mx-3 inline-flex min-h-11 self-start px-3 text-sm">
-          + Price, occasion, link
+          {wish ? "+ Price, note, link" : "+ Price, occasion, link"}
         </button>
       )}
       {state && !state.ok && <p className="text-sm text-critical">{state.error}</p>}

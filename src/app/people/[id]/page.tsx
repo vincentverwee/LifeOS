@@ -15,6 +15,7 @@ import { LinkList } from "@/components/people/LinkList";
 import { TrackToggle } from "@/components/people/TrackToggle";
 import type { GiftRow } from "@/lib/data/people";
 import { formatDay } from "@/lib/reminders/schedule";
+import { partnerName } from "@/lib/data/partner";
 
 /** Given gifts by the year they were given, newest year first (they arrive newest first). */
 function byYear(gifts: GiftRow[]): [string, GiftRow[]][] {
@@ -184,6 +185,11 @@ export default async function PersonPage({ params }: PageProps<"/people/[id]">) 
           <p className="text-sm text-ink-muted">No ideas yet. Jot one down when it comes to you.</p>
         )}
         <AddGiftForm personId={person.id} />
+        {person.name.toLowerCase() === partnerName()?.toLowerCase() && (
+          <Link href="/people/wantlist" className="btn btn-ghost -mx-3 inline-flex min-h-11 self-start px-3 text-sm">
+            See {person.name}&apos;s wantlist
+          </Link>
+        )}
         {given.length > 0 && (
           <Disclosure title={`Given (${given.length})`}>
             {byYear(given).map(([year, gifts]) => (

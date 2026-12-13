@@ -161,6 +161,15 @@ export const CHECKS: Check[] = [
     label: "Gifts with an invalid status, date or price",
     fix: "Fix those gifts first.",
   },
+  // A wish on your wantlist has no negative price.
+  {
+    name: "wish_item",
+    table: "WishItem",
+    check: `("price" IS NULL OR "price" >= 0)`,
+    columns: "id, title, price",
+    label: "Wantlist items with a negative price",
+    fix: "Fix those wantlist items first.",
+  },
   // A clothing item is clean, in the wash or drying.
   {
     name: "clothing_status",

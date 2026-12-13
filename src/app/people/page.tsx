@@ -17,9 +17,14 @@ export default async function PeoplePage() {
       <PageHeader section="people"
         title="People"
         action={
-          <Link href="/people/add" className="btn btn-primary inline-flex min-h-11 px-5 text-sm font-semibold">
-            + Add
-          </Link>
+          <span className="flex gap-2">
+            <Link href="/people/wantlist" className="btn btn-outline inline-flex min-h-11 px-4 text-sm">
+              Wantlist
+            </Link>
+            <Link href="/people/add" className="btn btn-primary inline-flex min-h-11 px-5 text-sm font-semibold">
+              + Add
+            </Link>
+          </span>
         }
       />
 
