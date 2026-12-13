@@ -21,8 +21,8 @@
 | Budget | Weekly review | Lessons | Workouts |
 | :---: | :---: | :---: | :---: |
 | <img src="docs/screenshots/budget.png" alt="Budget: left to spend today and pace vs other months" width="200"> | <img src="docs/screenshots/review.png" alt="Weekly review card for study hours" width="200"> | <img src="docs/screenshots/lessons.png" alt="Lessons: hours today and upcoming exams" width="200"> | <img src="docs/screenshots/workouts.png" alt="Workouts: weekly goal and latest sessions" width="200"> |
-| **People** | **Sheep** | **Crates** | |
-| <img src="docs/screenshots/people.png" alt="People: birthdays coming up and contacts" width="200"> | <img src="docs/screenshots/sheep.png" alt="Sheep field guide with breed of the day" width="200"> | <img src="docs/screenshots/crates.png" alt="Crates: record crates and recent tracks" width="200"> | |
+| **People** | **Sheep** | **Crates** | **Diary** |
+| <img src="docs/screenshots/people.png" alt="People: birthdays coming up and contacts" width="200"> | <img src="docs/screenshots/sheep.png" alt="Sheep field guide with breed of the day" width="200"> | <img src="docs/screenshots/crates.png" alt="Crates: record crates and recent tracks" width="200"> | <img src="docs/screenshots/diary.png" alt="Diary: today's bits and the sleep dial with mood and energy" width="200"> |
 
 </details>
 
@@ -45,7 +45,7 @@ It has 13 sections, each with its own mascot. They share one design system, one 
 | **Workouts** | Live sessions from templates (rest timers, last time's numbers), a weekly goal with streaks, records, pace, body weight. |
 | **Reminders** | One-off and repeating to-dos, plus "last done" items (how long since…) that nudge when overdue, with a year calendar. |
 | **People** | Contact book: birthdays, things to remember, notes, gift ideas, a "who knows who" web, and catch-up nudges. |
-| **Diary** | Small bits through the day plus a mood, and **On this day**: the same date in earlier years, built from every other section. |
+| **Diary** | Small bits through the day, and a check-in: a 24-hour sleep dial (drag bedtime and alarm, like iOS's sleep schedule), a mood face and an energy level. **On this day** shows the same date in earlier years, built from every other section. |
 | **Wardrobe** | Clothes with photos (iPhone cut-outs stay see-through), outfits, cost per wear, and a wash basket split into loads. |
 | **Recipes** | Your own cookbook, a Tinder-style deck of new recipes, and "what can I make with what's in the fridge". |
 | **Waypoint** | A road-trip journal for van travel: routes on a map, stats, a sticker wall and image exports. |

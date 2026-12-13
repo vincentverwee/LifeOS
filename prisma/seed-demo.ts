@@ -187,8 +187,21 @@ async function life() {
     "Saw a flock of Texels on the way home",
   ];
   for (let back = 14; back >= 0; back--) {
-    if (rand() < 0.3) continue;
-    await prisma.diaryEntry.create({ data: { date: day(-back), text: `${pick(bits)}\n${pick(bits)}`, mood: 3 + Math.floor(rand() * 3) } });
+    if (back > 0 && rand() < 0.3) continue; // today always has a day, so /diary shows the dial
+    // Sleep dial: bedtime 22:45–23:40, wake 7:00–7:55 (minutes after midnight, 5-min steps).
+    const bedtime = 1365 + 5 * Math.floor(rand() * 12);
+    const wakeTime = 420 + 5 * Math.floor(rand() * 12);
+    await prisma.diaryEntry.create({
+      data: {
+        date: day(-back),
+        text: `${pick(bits)}\n${pick(bits)}`,
+        mood: 3 + Math.floor(rand() * 3),
+        bedtime,
+        wakeTime,
+        sleepHours: (1440 - bedtime + wakeTime) / 60,
+        energy: 2 + Math.floor(rand() * 4),
+      },
+    });
   }
 
   await prisma.breedSighting.createMany({
