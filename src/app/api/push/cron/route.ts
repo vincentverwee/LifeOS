@@ -5,8 +5,8 @@ import { refreshInflationIfStale } from "@/lib/data/inflation";
 import { catchUpCategoryRoutines } from "@/lib/data/categoryRoutines";
 
 /**
- * Sends the push notifications that are due. Called every 15 minutes by
- * .github/workflows/push-cron.yml with `Authorization: Bearer $CRON_SECRET`
+ * Sends the push notifications that are due. Called every 30 minutes by cron-job.org
+ * (backup: .github/workflows/push-cron.yml) with `Authorization: Bearer $CRON_SECRET`
  * (excluded from the passcode proxy, so the secret is the only gate). Also refreshes
  * Investments' fund prices when they're over 6 h old and the inflation index once a day;
  * a failure there never stops push.
