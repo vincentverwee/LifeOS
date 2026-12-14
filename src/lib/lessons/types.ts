@@ -83,5 +83,7 @@ export type StudyPeriod = {
 export type StudyTimerState = {
   periodId: string;
   startedAt: string;
+  /** Set = a countdown of this many minutes. */
+  targetMinutes: number | null;
   courses: Pick<StudyCourse, "id" | "name" | "color">[];
 };

@@ -147,9 +147,17 @@ const TIMER_ID = "current";
 /** Longer than this is a forgotten timer, not a study session. */
 const TIMER_MAX_HOURS = 12;
 
-export async function startStudyTimer(input: { periodId: string; courseIds: string[] }): Promise<LessonsResult> {
+export async function startStudyTimer(input: {
+  periodId: string;
+  courseIds: string[];
+  targetMinutes?: number | null;
+}): Promise<LessonsResult> {
   await requireAuth();
   const courseIds = [...new Set(input.courseIds.map(String).filter(Boolean))];
+  const targetMinutes = input.targetMinutes ?? null;
+  if (targetMinutes !== null && !(Number.isInteger(targetMinutes) && targetMinutes >= 1 && targetMinutes <= TIMER_MAX_HOURS * 60)) {
+    return { ok: false, error: `Pick a countdown between 1 minute and ${TIMER_MAX_HOURS} h.` };
+  }
   // Stopping files the time under the period covering the start day, so check that one
   // now: a timer that can never be saved would only lose the session.
   const resolved = await resolvePeriod(input.periodId, utc(await getTodayKey()));
@@ -172,7 +180,7 @@ export async function startStudyTimer(input: { periodId: string; courseIds: stri
   }
   let startedAt: Date;
   try {
-    ({ startedAt } = await prisma.studyTimer.create({ data: { id: TIMER_ID, periodId: period.id, courseIds } }));
+    ({ startedAt } = await prisma.studyTimer.create({ data: { id: TIMER_ID, periodId: period.id, courseIds, targetMinutes } }));
   } catch (error) {
     return knownError(error, { P2002: "A timer is already running." });
   }
@@ -192,7 +200,13 @@ export async function stopStudyTimer(): Promise<StopStudyTimerResult> {
   const timer = await prisma.studyTimer.findUnique({ where: { id: TIMER_ID } });
   if (!timer) return { ok: false, error: "No timer is running." };
 
-  const minutes = Math.floor((Date.now() - timer.startedAt.getTime()) / 60_000);
+  const elapsedMs = Date.now() - timer.startedAt.getTime();
+  // A countdown counts only once it reached 0, and then as exactly its length (coming back late adds nothing).
+  // 2 s slack: the browser's clock may run a bit ahead of the server's.
+  if (timer.targetMinutes !== null && elapsedMs < timer.targetMinutes * 60_000 - 2_000) {
+    return { ok: false, error: "The countdown isn't done yet." };
+  }
+  const minutes = timer.targetMinutes ?? Math.floor(elapsedMs / 60_000);
   if (minutes < 1) return { ok: false, error: "Less than a minute so far; discard it instead." };
   const hours = Math.round((minutes / 60) * 100) / 100;
   if (hours > TIMER_MAX_HOURS) {

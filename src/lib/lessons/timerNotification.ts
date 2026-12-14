@@ -23,14 +23,17 @@ async function registration(): Promise<ServiceWorkerRegistration | null> {
   return (await navigator.serviceWorker.getRegistration()) ?? null;
 }
 
-export async function showTimerNotification(codes: string[], startedAt: Date): Promise<void> {
+export async function showTimerNotification(codes: string[], startedAt: Date, targetMinutes: number | null = null): Promise<void> {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const reg = await registration();
     if (!reg) return;
-    const since = startedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const clock = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     await reg.showNotification(codes.length ? `Studying ${codes.join(", ")}` : "Studying", {
-      body: `Since ${since} · tap to stop the timer`,
+      body:
+        targetMinutes === null
+          ? `Since ${clock(startedAt)} · tap to stop the timer`
+          : `Countdown · ends ${clock(new Date(startedAt.getTime() + targetMinutes * 60_000))}`,
       tag: TAG,
       icon: "/icon-192.png",
       data: { url: "/lessons/add" },

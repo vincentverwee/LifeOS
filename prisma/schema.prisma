@@ -376,6 +376,8 @@ model StudyTimer {
   period    StudyPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
   courseIds String[]
   startedAt DateTime    @default(now())
+  // Set = a countdown: only saved (as exactly this long) once it reaches 0; stopping early discards it.
+  targetMinutes Int?
 }
 
 // "color" is a palette slot key, like Category.color.

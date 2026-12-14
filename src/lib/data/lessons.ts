@@ -305,6 +305,7 @@ async function loadStudyTimer(): Promise<StudyTimerState | null> {
   return {
     periodId: timer.periodId,
     startedAt: timer.startedAt.toISOString(),
+    targetMinutes: timer.targetMinutes,
     courses: courses.map((c) => ({ ...c, color: isCategoryColorSlot(c.color) ? c.color : "blue" })),
   };
 }

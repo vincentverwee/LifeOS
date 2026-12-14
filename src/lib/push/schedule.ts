@@ -282,7 +282,20 @@ async function timerNudges(now: Date): Promise<{ key: string; payload: PushPaylo
     const started = new Date(timer.startedAt);
     const hours = (now.getTime() - started.getTime()) / 3_600_000;
     const names = timer.courses.map((c) => c.name).join(", ");
-    if (hours >= TIMER_NUDGE_HOURS) {
+    if (timer.targetMinutes) {
+      // A finished countdown saves when the page is open; this brings you back to it.
+      if (hours * 60 >= timer.targetMinutes) {
+        nudges.push({
+          key: `timer:${started.getTime()}`,
+          payload: {
+            title: "Countdown done 🎉",
+            body: `${names ? `${names}: ` : ""}tap to save your time.`,
+            url: "/lessons/add",
+            tag: "study-timer",
+          },
+        });
+      }
+    } else if (hours >= TIMER_NUDGE_HOURS) {
       nudges.push({
         key: `timer:${started.getTime()}`,
         payload: {
