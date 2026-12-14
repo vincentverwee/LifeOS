@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { getDiaryEntry, getLastSleep, getMoodStrip, getOnThisDay, getRecentDiary } from "@/lib/data/diary";
 import { getTodayKey } from "@/lib/today";
 import { parseDateKey } from "@/lib/format";
+import { addDays } from "@/lib/reminders/schedule";
 import { DiaryForm } from "@/components/diary/DiaryForm";
 import { OnThisDay } from "@/components/diary/OnThisDay";
 import { MoodStrip } from "@/components/diary/MoodStrip";
@@ -28,7 +29,12 @@ export default async function DiaryPage({ searchParams }: PageProps<"/diary">) {
       <PageHeader section="diary" title="Diary" />
 
       <section className="card">
-        <h2 className="mb-3 font-semibold text-foreground">Today</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-semibold text-foreground">Today</h2>
+          <Link href={`/diary/${addDays(todayKey, -1)}`} className="btn btn-ghost -mx-3 -my-2 inline-flex min-h-11 px-3 text-sm">
+            ‹ Day before
+          </Link>
+        </div>
         <DiaryForm key={todayKey} date={todayKey} entry={entry} placeholder="Add something…" lastSleep={lastSleep} />
       </section>
 
