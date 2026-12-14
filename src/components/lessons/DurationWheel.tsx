@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const ROW = 44;
+const ROW = 48;
 const VISIBLE = 5; // odd, so one row sits in the middle
 
 type ColumnProps = {
@@ -44,7 +44,7 @@ function Column({ values, value, unit, label, onChange }: ColumnProps) {
   }
 
   return (
-    <div className="relative flex items-center">
+    <div className="relative flex flex-1 items-center">
       <div
         ref={ref}
         role="spinbutton"
@@ -61,7 +61,7 @@ function Column({ values, value, unit, label, onChange }: ColumnProps) {
             scrollToIndex(live + (e.key === "ArrowDown" ? 1 : -1));
           }
         }}
-        className="w-16 snap-y snap-mandatory overflow-y-scroll overscroll-contain rounded-lg [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-scrollbar]:hidden"
+        className="min-w-0 flex-1 snap-y snap-mandatory overflow-y-scroll overscroll-contain rounded-lg [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-scrollbar]:hidden"
         style={{
           height: ROW * VISIBLE,
           paddingBlock: ROW * ((VISIBLE - 1) / 2),
@@ -73,7 +73,7 @@ function Column({ values, value, unit, label, onChange }: ColumnProps) {
           <div
             key={v}
             onClick={() => scrollToIndex(i)}
-            className={`flex snap-center items-center justify-end pr-2 font-mono text-2xl tabular-nums transition-colors ${
+            className={`flex snap-center items-center justify-end pr-[55%] font-mono text-3xl tabular-nums transition-colors ${
               i === live ? "font-semibold text-foreground" : "text-ink-muted"
             }`}
             style={{ height: ROW }}
@@ -82,7 +82,7 @@ function Column({ values, value, unit, label, onChange }: ColumnProps) {
           </div>
         ))}
       </div>
-      <span className="w-12 text-sm font-medium text-foreground" aria-hidden="true">
+      <span className="pointer-events-none absolute left-[47%] top-1/2 -translate-y-1/2 text-base font-medium text-foreground" aria-hidden="true">
         {unit}
       </span>
     </div>
@@ -97,7 +97,7 @@ export function DurationWheel({ minutes, onChange }: { minutes: number; onChange
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return (
-    <div className="relative flex justify-center gap-2 rounded-2xl border border-border bg-surface py-2">
+    <div className="relative flex rounded-2xl border border-border bg-surface py-2">
       {/* the selection band behind the middle row */}
       <div
         className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 rounded-lg bg-surface-muted"

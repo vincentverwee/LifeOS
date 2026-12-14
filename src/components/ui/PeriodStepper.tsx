@@ -18,11 +18,14 @@ export function PeriodStepper({
   value,
   param = "period",
   noun = "period",
+  compact = false,
 }: {
   options: PeriodOption[];
   value: string;
   param?: string;
   noun?: string;
+  /** Phones show only the name button; the arrows come back from `sm`. */
+  compact?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -30,7 +33,9 @@ export function PeriodStepper({
   const href = (v: string) => `${pathname}?${param}=${encodeURIComponent(v)}`;
   const older = options[i + 1];
   const newer = i > 0 ? options[i - 1] : undefined;
-  const arrow = "btn btn-ghost flex h-11 w-11 shrink-0 text-lg";
+  const hide = compact ? "hidden sm:flex" : "flex";
+  const arrow = `btn btn-ghost ${hide} h-11 w-11 shrink-0 text-lg`;
+  const spacer = `${compact ? "hidden sm:block" : ""} h-11 w-11 shrink-0`;
 
   return (
     <nav aria-label={`Choose ${noun}`} className="flex min-w-0 items-center">
@@ -39,7 +44,7 @@ export function PeriodStepper({
           ‹
         </Link>
       ) : (
-        <span className="h-11 w-11 shrink-0" />
+        <span className={spacer} />
       )}
       <button
         type="button"
@@ -54,7 +59,7 @@ export function PeriodStepper({
           ›
         </Link>
       ) : (
-        <span className="h-11 w-11 shrink-0" />
+        <span className={spacer} />
       )}
 
       <Sheet open={open} onOpenChange={setOpen} title={`Pick a ${noun}`}>

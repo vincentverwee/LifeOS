@@ -42,7 +42,7 @@ function lengthLabel(minutes: number): string {
 }
 
 const STICKY =
-  "sticky bottom-tabbar z-30 -mx-4 bg-background/95 px-4 py-2 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none";
+  "sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 -mx-4 bg-background/95 px-4 pt-2 pb-9 backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none";
 
 export function StudyTimer({ periodId, courses, timer, countdown = false }: StudyTimerProps) {
   const [selected, setSelected] = useState<string[]>([]);
