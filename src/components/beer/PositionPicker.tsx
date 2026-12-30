@@ -13,16 +13,18 @@ const DEFAULT_CENTER: [number, number] = [-9.05, 53.272];
 
 /**
  * A map with one pin: search a place (or the pub's name + town) to fly there, then tap
- * the map to put the pin down, or drag it. Reports each move with `onChange`. On touch
- * it sits in a scrolling page, so it uses cooperativeGestures: two fingers pan, one scrolls
- * the page (a tap still puts the pin down).
+ * the map to put the pin down, or drag it. Shows where you are, and starts there without an
+ * `initial` spot. Reports each move with `onChange`. In a scrolling page `cooperativeGestures`
+ * (touch only) makes two fingers pan and one scroll the page (a tap still puts the pin down).
  */
 export default function PositionPicker({
   initial,
   onChange,
+  cooperativeGestures = true,
 }: {
   initial: Position | null;
   onChange: (position: Position) => void;
+  cooperativeGestures?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -47,12 +49,21 @@ export default function PositionPicker({
       style: "https://tiles.openfreemap.org/styles/liberty",
       center: start ? [start.longitude, start.latitude] : DEFAULT_CENTER,
       zoom: start ? 17 : 14,
-      cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
+      cooperativeGestures: cooperativeGestures && window.matchMedia("(pointer: coarse)").matches,
     });
     mapRef.current = map;
     if (!window.matchMedia("(pointer: coarse)").matches) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     }
+    const geolocate = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true, timeout: 10_000 },
+      fitBoundsOptions: { maxZoom: 17 },
+      trackUserLocation: true,
+    });
+    geolocate.on("error", () => setMessage("Couldn't get your location. Search or move the map."));
+    map.addControl(geolocate, "top-right");
+    // Not with a pin already there: the map would fly away from it.
+    if (!start) map.on("load", () => geolocate.trigger());
 
     const report = (p: maplibregl.LngLat) => onChangeRef.current({ latitude: p.lat, longitude: p.lng });
     let marker: maplibregl.Marker | null = null;
@@ -77,7 +88,7 @@ export default function PositionPicker({
       placeRef.current = null;
       map.remove();
     };
-  }, []);
+  }, [cooperativeGestures]);
 
   async function search() {
     setMessage(null);
@@ -108,6 +119,8 @@ export default function PositionPicker({
         className="flex gap-2"
         onSubmit={(e) => {
           e.preventDefault();
+          // In a sheet, React bubbles this to the expense form around it.
+          e.stopPropagation();
           void search();
         }}
       >

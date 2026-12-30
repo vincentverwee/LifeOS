@@ -1,23 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { deletePub, mergePub, renamePub, setPubPosition, type BeerResult } from "@/lib/actions/beer";
 import { MAX_PUB_NAME } from "@/lib/beer/types";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
 import { Disclosure } from "@/components/Disclosure";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
-import type { Position } from "./PositionPicker";
-
-const PositionPicker = dynamic(() => import("./PositionPicker"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-64 items-center justify-center rounded-2xl bg-surface-muted">
-      <SheepSpinner size={32} />
-    </div>
-  ),
-});
+import { PositionPickerLoader, type Position } from "./PositionPickerLoader";
 
 const input = "field";
 
@@ -93,7 +83,7 @@ export function PubEditor({
           {picking && (
             <>
               <p className="text-sm text-ink-muted">Search the pub or its town, then tap the map where it is (or drag the pin).</p>
-              <PositionPicker initial={pub.position} onChange={setPicked} />
+              <PositionPickerLoader initial={pub.position} onChange={setPicked} />
               <div className="flex gap-2">
                 <button
                   type="button"

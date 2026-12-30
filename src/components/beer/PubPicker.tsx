@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LocateFixed, Search, X } from "lucide-react";
+import { LocateFixed, MapPin, Search, X } from "lucide-react";
 import { SheepSpinner } from "@/components/icons/SheepSpinner";
+import { Sheet } from "@/components/recipes/Sheet";
 import { distanceM, findNearby, NEARBY_RADIUS_M } from "@/lib/beer/nearby";
 import { searchPubs } from "@/lib/beer/search";
 import { BEER_SIZES, MAX_PINTS, MAX_PUB_NAME, PINT_ML, type PubChoice, type PubOption } from "@/lib/beer/types";
 import { guessPints, MIN_PINT_AMOUNT } from "@/lib/monthStats";
+import { PositionPickerLoader, type Position } from "./PositionPickerLoader";
 
 /** A fix older than this isn't attached to a typed pub. */
 const FIX_MAX_AGE_MS = 10 * 60_000;
@@ -98,6 +100,14 @@ export function PubPicker({
   // The name of a pub picked from a list, so "Find on the map" hides until it's edited.
   const [pickedName, setPickedName] = useState<string | null>(null);
 
+  // Offered once a look-up is done: the place may not be on OpenStreetMap at all.
+  const [canPin, setCanPin] = useState(false);
+  const [pinning, setPinning] = useState(false);
+  const [pinName, setPinName] = useState("");
+  const [pin, setPin] = useState<Position | null>(null);
+  // Already on the map: a new pin would be ignored on save.
+  const pinTaken = pubs.find((p) => p.name.toLowerCase() === pinName.trim().toLowerCase() && p.latitude !== null);
+
   const query = name.trim().toLowerCase();
   const exact = pubs.some((p) => p.name.toLowerCase() === query);
   // One of yours without a spot on the map yet: looking it up places it.
@@ -110,12 +120,14 @@ export function PubPicker({
   async function findNearbyPubs() {
     setMessage(null);
     setNearby([]);
+    setCanPin(false);
     setStatus("locating");
     let here: Fix;
     try {
       here = await locate();
     } catch {
       setStatus("idle");
+      setCanPin(navigator.onLine);
       setMessage("Couldn't get your location. Type the name instead.");
       return;
     }
@@ -144,6 +156,7 @@ export function PubPicker({
       }));
     setNearby([...mine, ...osm]);
     setStatus("done");
+    setCanPin(navigator.onLine);
     if (mine.length + osm.length === 0) {
       setMessage(navigator.onLine ? "Nothing found nearby. Type the name instead." : "Offline: type the name instead.");
     }
@@ -159,6 +172,7 @@ export function PubPicker({
     setMessage(null);
     setNearby([]);
     setTyping(false);
+    setCanPin(false);
     setStatus("looking-up");
     const freshFix = fix && Date.now() - fix.at < FIX_MAX_AGE_MS ? fix : null;
     const lastMapped = pubs.find((p) => p.latitude !== null && p.longitude !== null);
@@ -180,6 +194,7 @@ export function PubPicker({
       }));
     setNearby(results);
     setStatus("done");
+    setCanPin(navigator.onLine);
     if (results.length === 0) {
       setMessage(
         navigator.onLine
@@ -195,6 +210,15 @@ export function PubPicker({
     setTyping(false);
     setNearby([]);
     setMessage(null);
+    setCanPin(false);
+  }
+
+  function savePin() {
+    const label = pinName.trim();
+    if (!label || !pin || pinTaken) return;
+    pick({ key: "pin", name: label, choice: { kind: "typed", name: label, ...pin }, mine: false });
+    setMessage("✓ Pinned on the map");
+    setPinning(false);
   }
 
   const busy = status === "locating" || status === "searching" || status === "looking-up";
@@ -228,6 +252,8 @@ export function PubPicker({
             value={name}
             onChange={(e) => {
               setTyping(true);
+              setMessage(null); // typing drops a pin
+              setPickedName(null);
               onPick(e.target.value, typedChoice(e.target.value, pubs, fix));
             }}
             onBlur={() => setTyping(false)}
@@ -244,7 +270,11 @@ export function PubPicker({
           {name && (
             <button
               type="button"
-              onClick={() => onPick("", null)}
+              onClick={() => {
+                onPick("", null);
+                setMessage(null);
+                setCanPin(false);
+              }}
               aria-label="Clear pub"
               className="btn btn-ghost absolute top-0 right-0 flex h-11 w-11"
             >
@@ -300,6 +330,46 @@ export function PubPicker({
           </ul>
         )}
         {message && <p className="text-sm text-ink-muted">{message}</p>}
+        {canPin && (
+          <button
+            type="button"
+            onClick={() => {
+              setPinName(name.trim());
+              setPin(null);
+              setPinning(true);
+            }}
+            className="btn btn-outline inline-flex min-h-11 items-center gap-1.5 self-start px-4 text-sm"
+          >
+            <MapPin size={16} aria-hidden="true" />
+            Can&apos;t find it? Pin it on the map
+          </button>
+        )}
+        <Sheet open={pinning} onOpenChange={setPinning} title="Pin it on the map">
+          <div className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="text-sm text-ink-muted">Name</span>
+              <input
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_PUB_NAME}
+                value={pinName}
+                onChange={(e) => setPinName(e.target.value)}
+                className="field"
+              />
+            </label>
+            {pinTaken && <p className="text-sm text-ink-muted">{pinTaken.name} is already on your map. Use another name.</p>}
+            <p className="text-sm text-ink-muted">Tap the map where it is, or drag the pin.</p>
+            <PositionPickerLoader initial={null} onChange={setPin} cooperativeGestures={false} />
+            <button
+              type="button"
+              onClick={savePin}
+              disabled={!pinName.trim() || !pin || pinTaken !== undefined}
+              className="btn btn-primary min-h-11 px-4 text-sm"
+            >
+              Use this spot
+            </button>
+          </div>
+        </Sheet>
       </div>
 
       <div className="flex flex-col gap-2">
