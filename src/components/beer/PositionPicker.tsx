@@ -4,6 +4,7 @@ import { THEME_COLORS } from "@/lib/theme";
 import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { foldAttribution } from "@/lib/foldAttribution";
 import { searchPlaces, type GeocodingResult } from "@/lib/waypoint/geocoding";
 
 export type Position = { latitude: number; longitude: number };
@@ -52,6 +53,7 @@ export default function PositionPicker({
       cooperativeGestures: cooperativeGestures && window.matchMedia("(pointer: coarse)").matches,
     });
     mapRef.current = map;
+    foldAttribution(map);
     if (!window.matchMedia("(pointer: coarse)").matches) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     }

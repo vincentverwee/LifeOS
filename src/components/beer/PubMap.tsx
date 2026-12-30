@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { foldAttribution } from "@/lib/foldAttribution";
 
 export type MapPub = { id: string; name: string; latitude: number; longitude: number; visits: number };
 
@@ -41,6 +42,7 @@ export default function PubMap({ pubs, cooperativeGestures = true }: { pubs: Map
       zoom: 13,
       cooperativeGestures: touch && cooperativeGestures,
     });
+    foldAttribution(map);
     if (!touch) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     const data: GeoJSON.FeatureCollection = {

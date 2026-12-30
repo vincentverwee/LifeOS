@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { foldAttribution } from '@/lib/foldAttribution';
 import type { Location } from '@/lib/waypoint/types';
 import { colorForTrip } from '@/lib/waypoint/tripColors';
 import { buildCorridorSegments } from '@/lib/waypoint/routing/corridors';
@@ -341,6 +342,8 @@ export default function MapView({
       ...(pixelRatio != null ? { pixelRatio } : {}),
       cooperativeGestures: touch && cooperativeGestures,
     });
+    // An exported image can't be tapped, so its credits stay written out.
+    if (!preserveDrawingBuffer) foldAttribution(map);
     // Phones pinch to zoom; the small +/- buttons only get in the way there.
     if (showControls && !touch) map.addControl(new maplibregl.NavigationControl(), 'top-right');
 
