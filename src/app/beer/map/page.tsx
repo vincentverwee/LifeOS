@@ -22,11 +22,18 @@ export default async function BeerMapPage() {
         title="Map"
         back={{ href: "/beer", label: "Beer" }}
         action={
-          missing > 0 && (
-            <Link href="/beer/pubs" className="text-sm text-ink-muted underline-offset-2 hover:underline">
-              {missing} not on the map
-            </Link>
-          )
+          <div className="flex items-center gap-3">
+            {missing > 0 && (
+              <Link href="/beer/pubs" className="text-sm text-ink-muted underline-offset-2 hover:underline">
+                {missing} not on the map
+              </Link>
+            )}
+            {mapped.length > 0 && (
+              <Link href="/beer/map/export" className="btn btn-outline inline-flex min-h-11 px-4 text-sm">
+                Export
+              </Link>
+            )}
+          </div>
         }
       />
       {mapped.length === 0 && (
